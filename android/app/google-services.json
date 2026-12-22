@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "862866191133",
+    "project_id": "beadaries-f9ece",
+    "storage_bucket": "beadaries-f9ece.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:862866191133:android:ca34a3a8cdc658a563a7f4",
+        "android_client_info": {
+          "package_name": "com.example.beadaries_prototype"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDw8iuz_SKYFftfCi1YtyH0O4Q5yTsPIMQ"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
