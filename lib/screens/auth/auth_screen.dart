@@ -149,6 +149,31 @@ class _AuthScreenState extends State<AuthScreen> {
     }
   }
 
+  Future<void> _continueAsGuest() async {
+    try {
+      await FirebaseAuth.instance.signOut();
+
+      if (!mounted) return;
+
+      Navigator.of(context).pushReplacement(
+        MaterialPageRoute(
+          builder: (_) => ChangeNotifierProvider(
+            create: (_) => AdminProductProvider(),
+            child: const CustomerHomeScreen(),
+          ),
+        ),
+      );
+    } catch (e) {
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Unable to continue as guest. Please try again.'),
+        ),
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final isAdmin = _role == UserRole.admin;
@@ -316,6 +341,12 @@ class _AuthScreenState extends State<AuthScreen> {
                                 ),
                         ),
                       ),
+                      const SizedBox(height: 12),
+                      if (!isAdmin)
+                        TextButton(
+                          onPressed: _loading ? null : _continueAsGuest,
+                          child: const Text('Continue as Guest'),
+                        ),
                       if (!isAdmin) ...[
                         const SizedBox(height: 16),
                         Row(
