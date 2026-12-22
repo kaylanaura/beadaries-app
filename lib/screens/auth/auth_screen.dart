@@ -94,9 +94,7 @@ class _AuthScreenState extends State<AuthScreen> {
               });
         } else if (profile.data()?['role'] != _role.name) {
           await auth.signOut();
-          throw StateError(
-            'This account is not authorized for the selected role.',
-          );
+          throw StateError('Unauthorized access.');
         }
       }
 
@@ -121,11 +119,18 @@ class _AuthScreenState extends State<AuthScreen> {
       );
     } on FirebaseAuthException catch (e) {
       if (!mounted) return;
+
+      final message =
+          [
+            'invalid-credential',
+            'user-not-found',
+            'wrong-password',
+          ].contains(e.code)
+          ? 'Invalid email or password'
+          : 'Authentication failed. Please try again.';
+
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(e.message ?? 'Authentication failed'),
-          backgroundColor: AppColors.error,
-        ),
+        SnackBar(content: Text(message), backgroundColor: AppColors.error),
       );
     } on FirebaseException catch (e) {
       await FirebaseAuth.instance.signOut();
@@ -349,8 +354,9 @@ class _AuthScreenState extends State<AuthScreen> {
                         ),
                       if (!isAdmin) ...[
                         const SizedBox(height: 16),
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
+                        Wrap(
+                          alignment: WrapAlignment.center,
+                          crossAxisAlignment: WrapCrossAlignment.center,
                           children: [
                             Text(
                               _showRegister
