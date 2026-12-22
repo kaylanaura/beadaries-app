@@ -40,6 +40,18 @@ service cloud.firestore {
       allow delete: if false;
     }
 
+    match /ai_recommendations/{recId} {
+      allow create: if signedIn()
+        && request.resource.data.userId == request.auth.uid
+        && request.resource.data.keys().hasOnly(['userId', 'promptInputs',
+          'aiDesignOutput', 'matchedProductIds', 'createdAt']);
+      allow update: if signedIn()
+        && resource.data.userId == request.auth.uid
+        && request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['feedbackRating'])
+        && request.resource.data.feedbackRating in [1, -1];
+    }
+
     match /{document=**} {
       allow read, write: if false;
     }
