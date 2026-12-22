@@ -1,4 +1,3 @@
-
 import 'package:beadaries_prototype/providers/admin_product_provider.dart';
 import 'package:beadaries_prototype/screens/customer/catalogue_screen.dart';
 import 'package:beadaries_prototype/services/product_service.dart';
@@ -11,13 +10,9 @@ void main() {
     await tester.pumpWidget(
       ChangeNotifierProvider(
         create: (_) => AdminProductProvider(
-          repository: MockProductRepository(
-            simulatedDelay: Duration.zero,
-          ),
+          repository: MockProductRepository(simulatedDelay: Duration.zero),
         ),
-        child: const MaterialApp(
-          home: CatalogueScreen(),
-        ),
+        child: const MaterialApp(home: CatalogueScreen()),
       ),
     );
 
@@ -58,10 +53,7 @@ void main() {
       expect(find.text('3 products'), findsOneWidget);
       expect(find.text('Sage Garden Bead Bracelet'), findsOneWidget);
 
-      await expectProductVisible(
-        tester,
-        'Starry Night Bead Bracelet',
-      );
+      await expectProductVisible(tester, 'Starry Night Bead Bracelet');
     });
 
     testWidgets('filters products by bead material', (tester) async {
@@ -91,10 +83,7 @@ void main() {
       expect(find.text('Cream Pearl Phone Charm'), findsOneWidget);
       expect(find.text('Lavender Daisy Keychain'), findsOneWidget);
 
-      await expectProductVisible(
-        tester,
-        'Mint Leaf Beaded Keychain',
-      );
+      await expectProductVisible(tester, 'Mint Leaf Beaded Keychain');
     });
 
     testWidgets('filters available products only', (tester) async {
@@ -120,10 +109,7 @@ void main() {
       expect(find.text('Sage Garden Bead Bracelet'), findsOneWidget);
       expect(find.text('Lilac Glass Flower Bracelet'), findsNothing);
 
-      await expectProductVisible(
-        tester,
-        'Starry Night Bead Bracelet',
-      );
+      await expectProductVisible(tester, 'Starry Night Bead Bracelet');
     });
 
     testWidgets('clear filters restores all products', (tester) async {
@@ -138,30 +124,18 @@ void main() {
 
       expect(find.text('8 products'), findsOneWidget);
 
-      await expectProductVisible(
-        tester,
-        'Sage Garden Bead Bracelet',
-      );
+      await expectProductVisible(tester, 'Sage Garden Bead Bracelet');
 
-      await expectProductVisible(
-        tester,
-        'Cream Pearl Phone Charm',
-      );
+      await expectProductVisible(tester, 'Cream Pearl Phone Charm');
     });
 
     testWidgets('shows SRS empty state and reset button', (tester) async {
       await pumpCatalogue(tester);
 
-      await tester.enterText(
-        find.byType(TextField),
-        'emerald tiara',
-      );
+      await tester.enterText(find.byType(TextField), 'emerald tiara');
       await tester.pumpAndSettle();
 
-      expect(
-        find.text('No bead designs match your filters'),
-        findsOneWidget,
-      );
+      expect(find.text('No bead designs match your filters'), findsOneWidget);
 
       expect(find.text('Reset Filters'), findsOneWidget);
 
@@ -170,10 +144,7 @@ void main() {
 
       expect(find.text('8 products'), findsOneWidget);
 
-      expect(
-        find.text('No bead designs match your filters'),
-        findsNothing,
-      );
+      expect(find.text('No bead designs match your filters'), findsNothing);
     });
   });
 }

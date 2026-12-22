@@ -1,4 +1,3 @@
-
 import 'package:beadaries_prototype/models/product.dart';
 import 'package:beadaries_prototype/screens/customer/product_details_screen.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -29,22 +28,15 @@ void main() {
     required Product product,
   }) async {
     await tester.pumpWidget(
-      MaterialApp(
-        home: ProductDetailsScreen(product: product),
-      ),
+      MaterialApp(home: ProductDetailsScreen(product: product)),
     );
 
     await tester.pumpAndSettle();
   }
 
   group('Product Details Screen', () {
-    testWidgets('displays product name, category and price', (
-      tester,
-    ) async {
-      await pumpProductDetails(
-        tester,
-        product: createProduct(),
-      );
+    testWidgets('displays product name, category and price', (tester) async {
+      await pumpProductDetails(tester, product: createProduct());
 
       expect(find.text('Product Details'), findsOneWidget);
       expect(find.text('Sage Garden Bead Bracelet'), findsOneWidget);
@@ -53,26 +45,18 @@ void main() {
     });
 
     testWidgets('displays product description', (tester) async {
-      await pumpProductDetails(
-        tester,
-        product: createProduct(),
-      );
+      await pumpProductDetails(tester, product: createProduct());
 
       expect(find.text('About this piece'), findsOneWidget);
 
       expect(
-        find.text(
-          'A handmade bracelet inspired by a peaceful garden.',
-        ),
+        find.text('A handmade bracelet inspired by a peaceful garden.'),
         findsOneWidget,
       );
     });
 
     testWidgets('displays product specifications', (tester) async {
-      await pumpProductDetails(
-        tester,
-        product: createProduct(),
-      );
+      await pumpProductDetails(tester, product: createProduct());
 
       expect(find.text('Product Information'), findsOneWidget);
       expect(find.text('Category'), findsOneWidget);
@@ -83,70 +67,49 @@ void main() {
       expect(find.text('Cream, Sage'), findsOneWidget);
     });
 
-    testWidgets('enables reservation for available products', (
-      tester,
-    ) async {
+    testWidgets('enables reservation for available products', (tester) async {
       await pumpProductDetails(
         tester,
-        product: createProduct(
-          status: ProductStatus.available,
-        ),
+        product: createProduct(status: ProductStatus.available),
       );
 
       expect(find.text('Available'), findsOneWidget);
       expect(find.text('Reserve This Item'), findsOneWidget);
 
       final button = tester.widget<ElevatedButton>(
-        find.widgetWithText(
-          ElevatedButton,
-          'Reserve This Item',
-        ),
+        find.widgetWithText(ElevatedButton, 'Reserve This Item'),
       );
 
       expect(button.onPressed, isNotNull);
     });
 
-    testWidgets('disables reservation for pending products', (
-      tester,
-    ) async {
+    testWidgets('disables reservation for pending products', (tester) async {
       await pumpProductDetails(
         tester,
-        product: createProduct(
-          status: ProductStatus.pending,
-        ),
+        product: createProduct(status: ProductStatus.pending),
       );
 
       expect(find.text('Pending'), findsOneWidget);
       expect(find.text('Not Available'), findsOneWidget);
 
       final button = tester.widget<ElevatedButton>(
-        find.widgetWithText(
-          ElevatedButton,
-          'Not Available',
-        ),
+        find.widgetWithText(ElevatedButton, 'Not Available'),
       );
 
       expect(button.onPressed, isNull);
     });
 
-    testWidgets('disables reservation for reserved products', (
-      tester,
-    ) async {
+    testWidgets('disables reservation for reserved products', (tester) async {
       await pumpProductDetails(
         tester,
-        product: createProduct(
-          status: ProductStatus.reserved,
-        ),
+        product: createProduct(status: ProductStatus.reserved),
       );
 
       expect(find.text('Reserved'), findsOneWidget);
       expect(find.text('Not Available'), findsOneWidget);
 
       final button = tester.widget<ElevatedButton>(
-        find.widgetWithText(
-          ElevatedButton,
-          'Not Available',
-        ),
+        find.widgetWithText(ElevatedButton, 'Not Available'),
       );
 
       expect(button.onPressed, isNull);
@@ -155,12 +118,7 @@ void main() {
     testWidgets('displays image placeholder when no images exist', (
       tester,
     ) async {
-      await pumpProductDetails(
-        tester,
-        product: createProduct(
-          imageUrls: [],
-        ),
-      );
+      await pumpProductDetails(tester, product: createProduct(imageUrls: []));
 
       expect(find.byIcon(Icons.auto_awesome), findsOneWidget);
     });
@@ -180,12 +138,9 @@ void main() {
 
       expect(find.byType(PageView), findsOneWidget);
 
-      final pageView = tester.widget<PageView>(
-        find.byType(PageView),
-      );
+      final pageView = tester.widget<PageView>(find.byType(PageView));
 
       expect(pageView.childrenDelegate.estimatedChildCount, 2);
     });
   });
 }
-

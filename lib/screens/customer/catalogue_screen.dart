@@ -4,7 +4,6 @@
 // Description: Displays handmade products with search, category filtering,
 // pricing, availability status, and navigation to product details.
 
-
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
@@ -80,22 +79,23 @@ class _CatalogueScreenState extends State<CatalogueScreen> {
     final query = _searchQuery.trim().toLowerCase();
 
     return allProducts.where((product) {
-      final matchesSearch = query.isEmpty ||
-          product.name.toLowerCase().contains(query);
+      final matchesSearch =
+          query.isEmpty || product.name.toLowerCase().contains(query);
 
-      final matchesCategory = _selectedCategory == 'All' ||
-          product.category == _selectedCategory;
+      final matchesCategory =
+          _selectedCategory == 'All' || product.category == _selectedCategory;
 
-      final matchesMaterial = _selectedMaterial == null ||
+      final matchesMaterial =
+          _selectedMaterial == null ||
           product.beadMaterial == _selectedMaterial;
 
-      final matchesColor = _selectedColor == null ||
-          product.colorPalette == _selectedColor;
+      final matchesColor =
+          _selectedColor == null || product.colorPalette == _selectedColor;
 
       final matchesPrice = _matchesPriceRange(product.priceMYR);
 
-      final matchesAvailability = !_availableOnly ||
-          product.status == ProductStatus.available;
+      final matchesAvailability =
+          !_availableOnly || product.status == ProductStatus.available;
 
       return matchesSearch &&
           matchesCategory &&
@@ -115,7 +115,7 @@ class _CatalogueScreenState extends State<CatalogueScreen> {
     return SizedBox(
       width: 155,
       child: DropdownButtonFormField<String>(
-       initialValue: value,
+        initialValue: value,
         isExpanded: true,
         decoration: InputDecoration(
           labelText: label,
@@ -131,17 +131,11 @@ class _CatalogueScreenState extends State<CatalogueScreen> {
           ),
         ),
         items: [
-          DropdownMenuItem<String>(
-            value: null,
-            child: Text('All $label'),
-          ),
+          DropdownMenuItem<String>(value: null, child: Text('All $label')),
           ...options.map(
             (option) => DropdownMenuItem<String>(
               value: option,
-              child: Text(
-                option,
-                overflow: TextOverflow.ellipsis,
-              ),
+              child: Text(option, overflow: TextOverflow.ellipsis),
             ),
           ),
         ],
@@ -155,25 +149,24 @@ class _CatalogueScreenState extends State<CatalogueScreen> {
     final productProvider = context.watch<AdminProductProvider>();
     final allProducts = productProvider.allProducts;
 
-    final categories = allProducts
-        .map((product) => product.category)
-        .toSet()
-        .toList()
-      ..sort();
+    final categories =
+        allProducts.map((product) => product.category).toSet().toList()..sort();
 
-    final materials = allProducts
-        .map((product) => product.beadMaterial)
-        .where((value) => value.isNotEmpty)
-        .toSet()
-        .toList()
-      ..sort();
+    final materials =
+        allProducts
+            .map((product) => product.beadMaterial)
+            .where((value) => value.isNotEmpty)
+            .toSet()
+            .toList()
+          ..sort();
 
-    final colors = allProducts
-        .map((product) => product.colorPalette)
-        .where((value) => value.isNotEmpty)
-        .toSet()
-        .toList()
-      ..sort();
+    final colors =
+        allProducts
+            .map((product) => product.colorPalette)
+            .where((value) => value.isNotEmpty)
+            .toSet()
+            .toList()
+          ..sort();
 
     final products = _filteredProducts(allProducts);
 
@@ -184,218 +177,215 @@ class _CatalogueScreenState extends State<CatalogueScreen> {
         elevation: 0,
         title: const Text(
           'Catalogue',
-          style: TextStyle(
-            color: AppColors.sage,
-            fontWeight: FontWeight.w700,
-          ),
+          style: TextStyle(color: AppColors.sage, fontWeight: FontWeight.w700),
         ),
       ),
       body: productProvider.isLoading
           ? const Center(child: CircularProgressIndicator())
           : productProvider.errorMessage != null
-              ? Center(child: Text(productProvider.errorMessage!))
-              : SingleChildScrollView(
-                  child: Padding(
-                    padding: const EdgeInsets.all(20),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+          ? Center(child: Text(productProvider.errorMessage!))
+          : SingleChildScrollView(
+              child: Padding(
+                padding: const EdgeInsets.all(20),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      'Find your favourite handmade pieces',
+                      style: TextStyle(
+                        fontSize: 20,
+                        fontWeight: FontWeight.bold,
+                        color: AppColors.ink,
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    const Text(
+                      'Made with love, just for you.',
+                      style: TextStyle(color: AppColors.muted),
+                    ),
+                    const SizedBox(height: 18),
+
+                    // Search
+                    TextField(
+                      onChanged: (value) {
+                        setState(() {
+                          _searchQuery = value;
+                        });
+                      },
+                      decoration: InputDecoration(
+                        hintText: 'Search accessories...',
+                        prefixIcon: const Icon(Icons.search),
+                        filled: true,
+                        fillColor: Colors.white,
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(16),
+                          borderSide: BorderSide.none,
+                        ),
+                      ),
+                    ),
+
+                    const SizedBox(height: 14),
+
+                    // Filter heading and reset button
+                    Row(
                       children: [
-                      const Text(
-                        'Find your favourite handmade pieces',
-                        style: TextStyle(
-                          fontSize: 20,
-                          fontWeight: FontWeight.bold,
-                          color: AppColors.ink,
-                        ),
-                      ),
-                      const SizedBox(height: 6),
-                      const Text(
-                        'Made with love, just for you.',
-                        style: TextStyle(color: AppColors.muted),
-                      ),
-                      const SizedBox(height: 18),
-
-                      // Search
-                      TextField(
-                        onChanged: (value) {
-                          setState(() {
-                            _searchQuery = value;
-                          });
-                        },
-                        decoration: InputDecoration(
-                          hintText: 'Search accessories...',
-                          prefixIcon: const Icon(Icons.search),
-                          filled: true,
-                          fillColor: Colors.white,
-                          border: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(16),
-                            borderSide: BorderSide.none,
+                        Text(
+                          'Filters ($_activeFilterCount)',
+                          style: const TextStyle(
+                            fontWeight: FontWeight.w600,
+                            color: AppColors.ink,
                           ),
                         ),
+                        const Spacer(),
+                        if (_hasActiveFilters)
+                          TextButton(
+                            onPressed: _resetFilters,
+                            child: const Text('Clear Filters'),
+                          ),
+                      ],
+                    ),
+
+                    // Filter dropdowns
+                    Wrap(
+                      spacing: 10,
+                      runSpacing: 10,
+                      children: [
+                        _buildDropdown(
+                          label: 'Category',
+                          value: _selectedCategory == 'All'
+                              ? null
+                              : _selectedCategory,
+                          options: categories,
+                          onChanged: (value) {
+                            setState(() {
+                              _selectedCategory = value ?? 'All';
+                            });
+                          },
+                        ),
+                        _buildDropdown(
+                          label: 'Bead Material',
+                          value: _selectedMaterial,
+                          options: materials,
+                          onChanged: (value) {
+                            setState(() {
+                              _selectedMaterial = value;
+                            });
+                          },
+                        ),
+                        _buildDropdown(
+                          label: 'Colour Palette',
+                          value: _selectedColor,
+                          options: colors,
+                          onChanged: (value) {
+                            setState(() {
+                              _selectedColor = value;
+                            });
+                          },
+                        ),
+                        _buildDropdown(
+                          label: 'Price Range',
+                          value: _selectedPriceRange,
+                          options: _priceRanges,
+                          onChanged: (value) {
+                            setState(() {
+                              _selectedPriceRange = value;
+                            });
+                          },
+                        ),
+                      ],
+                    ),
+
+                    const SizedBox(height: 10),
+
+                    // Availability filter
+                    FilterChip(
+                      label: const Text('Available Only'),
+                      selected: _availableOnly,
+                      selectedColor: AppColors.sageLight,
+                      backgroundColor: Colors.white,
+                      onSelected: (selected) {
+                        setState(() {
+                          _availableOnly = selected;
+                        });
+                      },
+                    ),
+
+                    const SizedBox(height: 12),
+
+                    Text(
+                      '${products.length} products',
+                      style: const TextStyle(
+                        fontSize: 14,
+                        color: AppColors.muted,
                       ),
+                    ),
 
-                      const SizedBox(height: 14),
+                    const SizedBox(height: 10),
 
-                      // Filter heading and reset button
-                      Row(
-                        children: [
-                          Text(
-                            'Filters ($_activeFilterCount)',
-                            style: const TextStyle(
-                              fontWeight: FontWeight.w600,
-                              color: AppColors.ink,
+                    // Product grid / empty state
+                    products.isEmpty
+                        ? Center(
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(vertical: 48),
+                              child: Column(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  const Icon(
+                                    Icons.search_off,
+                                    size: 48,
+                                    color: AppColors.muted,
+                                  ),
+                                  const SizedBox(height: 12),
+                                  const Text(
+                                    'No bead designs match your filters',
+                                    textAlign: TextAlign.center,
+                                    style: TextStyle(
+                                      fontSize: 16,
+                                      fontWeight: FontWeight.w600,
+                                      color: AppColors.ink,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 12),
+                                  ElevatedButton(
+                                    onPressed: _resetFilters,
+                                    child: const Text('Reset Filters'),
+                                  ),
+                                ],
+                              ),
                             ),
-                          ),
-                          const Spacer(),
-                          if (_hasActiveFilters)
-                            TextButton(
-                              onPressed: _resetFilters,
-                              child: const Text('Clear Filters'),
-                            ),
-                        ],
-                      ),
-
-                      // Filter dropdowns
-                      Wrap(
-                        spacing: 10,
-                        runSpacing: 10,
-                        children: [
-                          _buildDropdown(
-                            label: 'Category',
-                            value: _selectedCategory == 'All'
-                                ? null
-                                : _selectedCategory,
-                            options: categories,
-                            onChanged: (value) {
-                              setState(() {
-                                _selectedCategory = value ?? 'All';
-                              });
-                            },
-                          ),
-                          _buildDropdown(
-                            label: 'Bead Material',
-                            value: _selectedMaterial,
-                            options: materials,
-                            onChanged: (value) {
-                              setState(() {
-                                _selectedMaterial = value;
-                              });
-                            },
-                          ),
-                          _buildDropdown(
-                            label: 'Colour Palette',
-                            value: _selectedColor,
-                            options: colors,
-                            onChanged: (value) {
-                              setState(() {
-                                _selectedColor = value;
-                              });
-                            },
-                          ),
-                          _buildDropdown(
-                            label: 'Price Range',
-                            value: _selectedPriceRange,
-                            options: _priceRanges,
-                            onChanged: (value) {
-                              setState(() {
-                                _selectedPriceRange = value;
-                              });
-                            },
-                          ),
-                        ],
-                      ),
-
-                      const SizedBox(height: 10),
-
-                      // Availability filter
-                      FilterChip(
-                        label: const Text('Available Only'),
-                        selected: _availableOnly,
-                        selectedColor: AppColors.sageLight,
-                        backgroundColor: Colors.white,
-                        onSelected: (selected) {
-                          setState(() {
-                            _availableOnly = selected;
-                          });
-                        },
-                      ),
-
-                      const SizedBox(height: 12),
-
-                      Text(
-                        '${products.length} products',
-                        style: const TextStyle(
-                          fontSize: 14,
-                          color: AppColors.muted,
-                        ),
-                      ),
-
-                      const SizedBox(height: 10),
-
-                      // Product grid / empty state
-                      products.isEmpty
-                          ? Center(
-                              child: Padding(
-                                padding: const EdgeInsets.symmetric(vertical: 48),
-                                child: Column(
-                                  mainAxisAlignment: MainAxisAlignment.center,
-                                  children: [
-                                    const Icon(
-                                      Icons.search_off,
-                                      size: 48,
-                                      color: AppColors.muted,
-                                    ),
-                                    const SizedBox(height: 12),
-                                    const Text(
-                                      'No bead designs match your filters',
-                                      textAlign: TextAlign.center,
-                                      style: TextStyle(
-                                        fontSize: 16,
-                                        fontWeight: FontWeight.w600,
-                                        color: AppColors.ink,
-                                      ),
-                                    ),
-                                    const SizedBox(height: 12),
-                                    ElevatedButton(
-                                      onPressed: _resetFilters,
-                                      child: const Text('Reset Filters'),
-                                    ),
-                                  ],
+                          )
+                        : GridView.builder(
+                            shrinkWrap: true,
+                            physics: const NeverScrollableScrollPhysics(),
+                            itemCount: products.length,
+                            gridDelegate:
+                                const SliverGridDelegateWithFixedCrossAxisCount(
+                                  crossAxisCount: 2,
+                                  crossAxisSpacing: 12,
+                                  mainAxisSpacing: 12,
+                                  childAspectRatio: 0.68,
                                 ),
-                              ),
-                            )
-                          : GridView.builder(
-                              shrinkWrap: true,
-                              physics: const NeverScrollableScrollPhysics(),
-                              itemCount: products.length,
-                              gridDelegate:
-                                  const SliverGridDelegateWithFixedCrossAxisCount(
-                                crossAxisCount: 2,
-                                crossAxisSpacing: 12,
-                                mainAxisSpacing: 12,
-                                childAspectRatio: 0.68,
-                              ),
-                              itemBuilder: (context, index) {
-                                final product = products[index];
+                            itemBuilder: (context, index) {
+                              final product = products[index];
 
-                                return _ProductCard(
-                                  product: product,
-                                  onTap: () {
-                                    Navigator.of(context).push(
-                                      MaterialPageRoute(
-                                        builder: (_) => ProductDetailsScreen(
-                                          product: product,
-                                        ),
+                              return _ProductCard(
+                                product: product,
+                                onTap: () {
+                                  Navigator.of(context).push(
+                                    MaterialPageRoute(
+                                      builder: (_) => ProductDetailsScreen(
+                                        product: product,
                                       ),
-                                    );
-                                  },
-                                );
-                              },
-                            ),
-                    ],
-                  ),
+                                    ),
+                                  );
+                                },
+                              );
+                            },
+                          ),
+                  ],
                 ),
               ),
+            ),
     );
   }
 }
@@ -404,10 +394,7 @@ class _ProductCard extends StatelessWidget {
   final Product product;
   final VoidCallback onTap;
 
-  const _ProductCard({
-    required this.product,
-    required this.onTap,
-  });
+  const _ProductCard({required this.product, required this.onTap});
 
   @override
   Widget build(BuildContext context) {
@@ -481,9 +468,7 @@ class _ProductCard extends StatelessWidget {
                       style: TextStyle(
                         fontSize: 10,
                         fontWeight: FontWeight.w600,
-                        color: isAvailable
-                            ? AppColors.sage
-                            : AppColors.muted,
+                        color: isAvailable ? AppColors.sage : AppColors.muted,
                       ),
                     ),
                   ),

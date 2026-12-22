@@ -35,32 +35,31 @@ class ProductDetailsScreen extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-          
-         // Product image
-Builder(
-  builder: (context) {
-    final images = product.imageUrls.isNotEmpty
-        ? product.imageUrls
-        : [
-            if (productImages[product.productId] != null)
-              productImages[product.productId]!,
-          ];
+            // Product image
+            Builder(
+              builder: (context) {
+                final images = product.imageUrls.isNotEmpty
+                    ? product.imageUrls
+                    : [
+                        if (productImages[product.productId] != null)
+                          productImages[product.productId]!,
+                      ];
 
-    return SizedBox(
-      height: 320,
-      width: double.infinity,
-      child: images.isNotEmpty
-          ? PageView.builder(
-              itemCount: images.length,
-              itemBuilder: (context, index) => ProductImageView(
-                source: images[index],
-                placeholder: _imagePlaceholder(),
-              ),
-            )
-          : _imagePlaceholder(),
-    );
-  },
-),
+                return SizedBox(
+                  height: 320,
+                  width: double.infinity,
+                  child: images.isNotEmpty
+                      ? PageView.builder(
+                          itemCount: images.length,
+                          itemBuilder: (context, index) => ProductImageView(
+                            source: images[index],
+                            placeholder: _imagePlaceholder(),
+                          ),
+                        )
+                      : _imagePlaceholder(),
+                );
+              },
+            ),
 
             Padding(
               padding: const EdgeInsets.all(24),
