@@ -341,7 +341,7 @@ class _AuthScreenState extends State<AuthScreen> {
                                 ),
                         ),
                       ),
-                                            const SizedBox(height: 12),
+                      const SizedBox(height: 12),
                       if (!isAdmin)
                         TextButton(
                           onPressed: _loading ? null : _continueAsGuest,
