@@ -4,7 +4,6 @@ import '../../theme/app_theme.dart';
 import '../customer/customer_home_screen.dart';
 import '../admin/admin_home_screen.dart';
 
-
 enum UserRole { customer, admin }
 
 class AuthScreen extends StatefulWidget {
@@ -96,6 +95,29 @@ class _AuthScreenState extends State<AuthScreen> {
       if (mounted) setState(() => _loading = false);
     }
   }
+
+  Future<void> _continueAsGuest() async {
+  try {
+    await FirebaseAuth.instance.signOut();
+
+    if (!mounted) return;
+
+    Navigator.of(context).pushReplacement(
+      MaterialPageRoute(
+        builder: (_) => const CustomerHomeScreen(),
+      ),
+    );
+  } catch (e) {
+    if (!mounted) return;
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text('Unable to continue as guest. Please try again.'),
+      ),
+    );
+  }
+}
+
   @override
   Widget build(BuildContext context) {
     final isAdmin = _role == UserRole.admin;
@@ -246,6 +268,19 @@ class _AuthScreenState extends State<AuthScreen> {
                                 ),
                         ),
                       ),
+                                            const SizedBox(height: 12),
+                      if (!isAdmin)
+                        TextButton(
+                          onPressed:
+                              _loading ? null : _continueAsGuest,
+                          child: const Text(
+                            'Continue as Guest',
+                            style: TextStyle(
+                              color: AppColors.sage,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
                       if (!isAdmin) ...[
                         const SizedBox(height: 16),
                         Row(
