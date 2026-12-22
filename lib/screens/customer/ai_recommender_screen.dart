@@ -9,15 +9,17 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../models/ai_recommendation.dart';
 import '../../services/ai_recommender_service.dart';
+import '../../services/gemini_recommender_service.dart';
 import '../../services/reservation_store.dart';
 import '../../theme/app_theme.dart';
+import '../../widgets/bracelet_preview.dart';
 
 /// UI-08 screen. Self-contained so the navigation owner (Amreen) can place it in a tab.
 class AiRecommenderScreen extends StatefulWidget {
-  /// [service] defaults to the mock AI. [onUseInReservation] is called by FR-AI-04's button.
+  /// [service] defaults to Gemini. [onUseInReservation] is called by FR-AI-04's button.
   const AiRecommenderScreen({super.key, this.service, this.onUseInReservation});
 
-  /// AI backend to use (mock by default).
+  /// AI backend to use (Gemini by default).
   final AiRecommenderService? service;
 
   /// Lets the shell open the reservation form with this design (FR-AI-04).
@@ -35,36 +37,33 @@ class _AiRecommenderScreenState extends State<AiRecommenderScreen> {
   static const int _maxRequestsPerHour = 10;
 
   late final AiRecommenderService _service =
-      widget.service ?? MockAiRecommenderService();
+      widget.service ?? GeminiAiRecommenderService();
 
-  String _stylingFor = kStylingForOptions.first;
-  final Set<String> _colours = {kColourOptions.first};
+  String _palette = kColourOptions.first;
   String _accessory = kAccessoryOptions.first;
   double _budget = 35;
+  String _occasion = kOccasionOptions.first;
+
+  /// Demo switch (like the prototype's "Sim Timeout"): forces the fallback.
+  bool _simulateTimeout = false;
 
   bool _loading = false;
-  String? _validationError;
   AiRecommendation? _result;
   int _feedback = 0; // 0 = none, +1 = thumbs up, -1 = thumbs down
   final List<DateTime> _requestTimes = [];
 
   /// Builds the preferences object from the current form values.
   AiPreferences get _prefs => AiPreferences(
-    stylingFor: _stylingFor,
-    selectedColours: Set<String>.of(_colours),
+    stylingFor: kStylingForOptions.first,
+    selectedColours: {_palette},
     accessoryType: _accessory,
     maxBudgetMYR: _budget,
+    occasion: _occasion,
   );
 
   /// FR-AI-01: validate, call the AI, and fall back if it fails (FR-AI-03).
   Future<void> _generate() async {
     final prefs = _prefs;
-    if (!prefs.isValid) {
-      setState(
-        () => _validationError = 'Please pick at least one colour aesthetic.',
-      );
-      return;
-    }
     if (_isRateLimited()) {
       _showSnack(
         'You have reached 10 designs this hour. Please try again later.',
@@ -73,12 +72,12 @@ class _AiRecommenderScreenState extends State<AiRecommenderScreen> {
     }
 
     setState(() {
-      _validationError = null;
       _loading = true;
     });
 
     AiRecommendation result;
     try {
+      if (_simulateTimeout) throw TimeoutException('Simulated timeout');
       result = await _service.recommend(prefs).timeout(_timeout);
     } catch (_) {
       // Any error or timeout: never crash, show curated pieces instead.
@@ -106,6 +105,8 @@ class _AiRecommenderScreenState extends State<AiRecommenderScreen> {
   void _vote(int value) {
     if (_feedback != 0) return;
     setState(() => _feedback = value);
+    final service = _service;
+    if (service is GeminiAiRecommenderService) service.saveFeedback(value);
   }
 
   /// FR-AI-04: hand the design to the connected reservation flow.
@@ -130,21 +131,14 @@ class _AiRecommenderScreenState extends State<AiRecommenderScreen> {
       appBar: AppBar(
         backgroundColor: AppColors.cream,
         title: const Text(
-          'AI Bead Stylist',
+          'AI Stylist',
           style: TextStyle(color: AppColors.sage, fontWeight: FontWeight.w700),
         ),
       ),
       body: ListView(
         padding: const EdgeInsets.all(20),
         children: [
-          const Text(
-            'AI STYLIST • PDPA SAFE',
-            style: TextStyle(
-              fontSize: 11,
-              letterSpacing: 1,
-              color: AppColors.muted,
-            ),
-          ),
+          _buildHeaderCard(),
           const SizedBox(height: 12),
           _buildFormCard(),
           const SizedBox(height: 16),
@@ -154,8 +148,8 @@ class _AiRecommenderScreenState extends State<AiRecommenderScreen> {
     );
   }
 
-  /// Lavender card with the colour/style picker.
-  Widget _buildFormCard() {
+  /// Lavender intro card with the demo "Sim Timeout" switch.
+  Widget _buildHeaderCard() {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
@@ -166,46 +160,138 @@ class _AiRecommenderScreenState extends State<AiRecommenderScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _label('Styling For'),
-          _chips(
-            options: kStylingForOptions,
-            isSelected: (o) => _stylingFor == o,
-            onTap: (o) => setState(() => _stylingFor = o),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Flexible(
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 4,
+                  ),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: const Text(
+                    '✦ GEMINI AI BEAD STYLIST',
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 10,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: 0.5,
+                      color: AppColors.purple,
+                    ),
+                  ),
+                ),
+              ),
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Text('Sim Timeout', style: TextStyle(fontSize: 11)),
+                  Checkbox(
+                    value: _simulateTimeout,
+                    activeColor: AppColors.purple,
+                    onChanged: (v) =>
+                        setState(() => _simulateTimeout = v ?? false),
+                  ),
+                ],
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          const Text(
+            'Bespoke Outfit & Bead Matcher',
+            style: TextStyle(
+              fontSize: 18,
+              fontWeight: FontWeight.w700,
+              color: AppColors.ink,
+            ),
+          ),
+          const SizedBox(height: 6),
+          const Text(
+            'Pick your occasion and outfit palette. Gemini curates a custom '
+            'bead formula and matches live in-stock Beadaries pieces within '
+            'your budget.',
+            style: TextStyle(fontSize: 12, color: AppColors.muted),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// White card with the occasion, palette, accessory and budget inputs.
+  Widget _buildFormCard() {
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: AppColors.creamDeep),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _label('Occasion'),
+          _dropdown(
+            value: _occasion,
+            labels: {for (final o in kOccasionOptions) o: o},
+            onChanged: (v) => setState(() => _occasion = v),
           ),
           const SizedBox(height: 16),
-          _label('Color Aesthetic (pick one or more)'),
-          _chips(
-            options: kColourOptions,
-            isSelected: _colours.contains,
-            onTap: (o) => setState(() {
-              _colours.contains(o) ? _colours.remove(o) : _colours.add(o);
-              _validationError = null;
-            }),
-          ),
-          if (_validationError != null)
+         Row(
+  children: [
+    Expanded(
+      child: _label('Outfit Color Palette'),
+    ),
+    const SizedBox(width: 8),
+    Flexible(
+      child: Text(
+        _palette,
+        textAlign: TextAlign.end,
+        overflow: TextOverflow.ellipsis,
+        style: const TextStyle(
+          fontSize: 12,
+          fontWeight: FontWeight.w600,
+          color: AppColors.purple,
+        ),
+      ),
+    ),
+  ],
+),          for (var i = 0; i < kColourOptions.length; i += 2)
             Padding(
-              padding: const EdgeInsets.only(top: 6),
-              child: Text(
-                _validationError!,
-                style: const TextStyle(color: AppColors.error, fontSize: 12),
+              padding: const EdgeInsets.only(bottom: 8),
+              child: Row(
+                children: [
+                  Expanded(child: _paletteTile(kColourOptions[i])),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: i + 1 < kColourOptions.length
+                        ? _paletteTile(kColourOptions[i + 1])
+                        : const SizedBox(),
+                  ),
+                ],
               ),
             ),
           const SizedBox(height: 16),
           _label('Accessory Type'),
-          _chips(
-            options: kAccessoryOptions,
-            isSelected: (o) => _accessory == o,
-            onTap: (o) => setState(() => _accessory = o),
+          _dropdown(
+            value: _accessory,
+            labels: {
+              for (final o in kAccessoryOptions)
+                o: o == 'Any' ? 'Any Piece' : o,
+            },
+            onChanged: (v) => setState(() => _accessory = v),
           ),
           const SizedBox(height: 16),
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Expanded(child: _label('Max Budget (MYR)')),
+              _label('Budget'),
               Text(
-                'RM ${_budget.round()}.00',
+                'RM ${_budget.round()}',
                 style: const TextStyle(
-                  fontWeight: FontWeight.w600,
+                  fontWeight: FontWeight.w700,
                   color: AppColors.purple,
                 ),
               ),
@@ -220,7 +306,27 @@ class _AiRecommenderScreenState extends State<AiRecommenderScreen> {
             label: 'RM ${_budget.round()}',
             onChanged: (v) => setState(() => _budget = v),
           ),
-          const SizedBox(height: 8),
+          const Row(
+            children: [
+              Icon(Icons.lock_outline, size: 14, color: AppColors.muted),
+              SizedBox(width: 6),
+              Expanded(
+                child: Text(
+                  'PDPA 2010 protected: no personal data is sent to Gemini.',
+                  style: TextStyle(fontSize: 11, color: AppColors.muted),
+                ),
+              ),
+            ],
+          ),
+          if (_loading)
+            const Padding(
+              padding: EdgeInsets.only(bottom: 8),
+              child: Text(
+                'Gemini is curating your design…',
+                style: TextStyle(fontSize: 12, color: AppColors.purple),
+              ),
+            ),
+          const SizedBox(height: 4),
           SizedBox(
             width: double.infinity,
             height: 52,
@@ -241,7 +347,7 @@ class _AiRecommenderScreenState extends State<AiRecommenderScreen> {
                         color: Colors.white,
                       ),
                     )
-                  : const Text('Generate Bespoke Design'),
+                  : const Text('✦ Curate My Bead Design'),
             ),
           ),
         ],
@@ -249,7 +355,7 @@ class _AiRecommenderScreenState extends State<AiRecommenderScreen> {
     );
   }
 
-  /// Small heading above each group of chips.
+  /// Small heading above each input.
   Widget _label(String text) => Padding(
     padding: const EdgeInsets.only(bottom: 6),
     child: Text(
@@ -258,30 +364,89 @@ class _AiRecommenderScreenState extends State<AiRecommenderScreen> {
     ),
   );
 
-  /// A wrap of rounded chips. Selected chips are purple.
-  Widget _chips({
-    required List<String> options,
-    required bool Function(String) isSelected,
-    required ValueChanged<String> onTap,
+  /// Dropdown that shows [labels] and returns the matching key.
+  Widget _dropdown({
+    required String value,
+    required Map<String, String> labels,
+    required ValueChanged<String> onChanged,
   }) {
-    return Wrap(
-      spacing: 8,
-      runSpacing: 4,
-      children: [
-        for (final option in options)
-          ChoiceChip(
-            label: Text(option),
-            selected: isSelected(option),
-            showCheckmark: false,
-            selectedColor: AppColors.purple,
-            backgroundColor: Colors.white,
-            labelStyle: TextStyle(
-              fontSize: 13,
-              color: isSelected(option) ? Colors.white : AppColors.ink,
-            ),
-            onSelected: (_) => onTap(option),
-          ),
+    return DropdownButtonFormField<String>(
+      initialValue: value,
+      isExpanded: true,
+      decoration: InputDecoration(
+        filled: true,
+        fillColor: AppColors.cream,
+        contentPadding: const EdgeInsets.symmetric(horizontal: 12),
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: const BorderSide(color: AppColors.creamDeep),
+        ),
+      ),
+      items: [
+        for (final e in labels.entries)
+          DropdownMenuItem(value: e.key, child: Text(e.value)),
       ],
+      onChanged: (v) {
+        if (v != null) onChanged(v);
+      },
+    );
+  }
+
+  /// Dot colours for each palette tile.
+  static const Map<String, List<Color>> _paletteDots = {
+    'Cream & Sage': [Color(0xFFF1EADC), AppColors.sage],
+    'Lilac & Silver': [Color(0xFFC9B6E4), Color(0xFFC0C0C0)],
+    'Pastel Pink': [Color(0xFFF6C6D0), Colors.white],
+    'Earthy Brown': [Color(0xFF8B5E3C), Color(0xFFD9B98F)],
+  };
+
+  /// One tappable palette option (48 dp tall for easy touch).
+  Widget _paletteTile(String name) {
+    final selected = _palette == name;
+    final dots = _paletteDots[name] ?? const <Color>[];
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: 'Palette $name',
+      child: InkWell(
+        borderRadius: BorderRadius.circular(12),
+        onTap: () => setState(() => _palette = name),
+        child: Container(
+          height: 48,
+          padding: const EdgeInsets.symmetric(horizontal: 10),
+          decoration: BoxDecoration(
+            color: selected ? AppColors.purpleLight : AppColors.cream,
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(
+              color: selected ? AppColors.purple : AppColors.creamDeep,
+              width: selected ? 1.5 : 1,
+            ),
+          ),
+          child: Row(
+            children: [
+              for (final c in dots)
+                Container(
+                  width: 14,
+                  height: 14,
+                  margin: const EdgeInsets.only(right: 3),
+                  decoration: BoxDecoration(
+                    color: c,
+                    shape: BoxShape.circle,
+                    border: Border.all(color: AppColors.creamDeep),
+                  ),
+                ),
+              const SizedBox(width: 4),
+              Expanded(
+                child: Text(
+                  name,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontSize: 12),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 
@@ -297,6 +462,15 @@ class _AiRecommenderScreenState extends State<AiRecommenderScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          if (!result.isFallback)
+            Center(
+              child: BraceletPreview(
+                colours: result.beadColors.isNotEmpty
+                    ? result.beadColors
+                    : (_paletteDots[_palette] ?? const <Color>[]),
+              ),
+            ),
+          if (!result.isFallback) const SizedBox(height: 12),
           Text(
             result.designTitle,
             style: const TextStyle(

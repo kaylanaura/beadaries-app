@@ -3,6 +3,8 @@
 // Requirement: FR-AI-01 to FR-AI-04 AI Design Recommender (UI-08) | Branch: feat/fr-ai01-recommender
 // Description: Simple data classes for what the customer picks and what the AI stylist returns.
 
+import 'package:material_ui/material_ui.dart' show Color;
+
 import '../services/reservation_store.dart';
 
 /// Who the accessory is for (shown as chips on the screen).
@@ -13,12 +15,12 @@ const List<String> kStylingForOptions = [
   'Daughter',
 ];
 
-/// Colour aesthetics the customer can pick (more than one is allowed).
+/// Outfit colour palettes the customer can pick (one at a time).
 const List<String> kColourOptions = [
   'Cream & Sage',
-  'Soft Lavender',
-  'Pastel Mix',
-  'Classic Neutral',
+  'Lilac & Silver',
+  'Pastel Pink',
+  'Earthy Brown',
 ];
 
 /// Accessory types. These names match BeadProduct.category in reservation_store.dart.
@@ -27,6 +29,23 @@ const List<String> kAccessoryOptions = [
   'Bracelets',
   'Phone Charms',
   'Keychains',
+];
+
+/// Occasions the customer can pick (FR-AI-01).
+const List<String> kOccasionOptions = [
+  'UNIMAS Convocation',
+  'Birthday Gift',
+  'Hari Raya',
+  'Casual Outing',
+  'Everyday',
+];
+
+/// Aesthetic styles the customer can pick (FR-AI-01).
+const List<String> kStyleOptions = [
+  'Minimalist',
+  'Coquette',
+  'Colourful',
+  'Elegant',
 ];
 
 /// What the customer chose on the form.
@@ -44,12 +63,20 @@ class AiPreferences {
   /// Maximum budget in RM.
   final double maxBudgetMYR;
 
+  /// What the piece will be worn for.
+  final String occasion;
+
+  /// Preferred aesthetic style.
+  final String style;
+
   /// Creates the preferences object.
   const AiPreferences({
     required this.stylingFor,
     required this.selectedColours,
     required this.accessoryType,
     required this.maxBudgetMYR,
+    this.occasion = 'Everyday',
+    this.style = 'Minimalist',
   });
 
   /// FR-AI-01: at least one style preference is needed before we can generate.
@@ -73,6 +100,9 @@ class AiRecommendation {
   /// In-stock catalogue pieces that match (BR-05: Available and within budget).
   final List<BeadProduct> matchedProducts;
 
+  /// Bead colours chosen by the AI, in stringing order (may be empty).
+  final List<Color> beadColors;
+
   /// True when the AI was unavailable and we show curated pieces instead (FR-AI-03).
   final bool isFallback;
 
@@ -83,6 +113,7 @@ class AiRecommendation {
     required this.stylingNote,
     required this.estimatedPriceMYR,
     required this.matchedProducts,
+    this.beadColors = const [],
     this.isFallback = false,
   });
 

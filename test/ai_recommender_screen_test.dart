@@ -6,6 +6,7 @@
 import 'package:beadaries_prototype/screens/customer/ai_recommender_screen.dart';
 import 'package:beadaries_prototype/services/ai_recommender_service.dart';
 import 'package:beadaries_prototype/models/ai_recommendation.dart';
+import 'package:beadaries_prototype/widgets/bracelet_preview.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -25,21 +26,31 @@ void main() {
   const disclaimer =
       'AI-generated styling suggestion — final availability subject to confirmation';
 
-  testWidgets('FR-AI-01: blocks generate when no colour is selected', (
+  testWidgets('FR-AI-01: picking a palette updates the selected label', (
     tester,
   ) async {
     await _openScreen(tester, MockAiRecommenderService(delay: Duration.zero));
 
-    await tester.tap(find.text('Cream & Sage')); // deselect the default colour
-    await tester.pump();
-    await tester.tap(find.text('Generate Bespoke Design'));
+    expect(find.text('Lilac & Silver'), findsOneWidget);
+    await tester.tap(find.text('Lilac & Silver'));
     await tester.pump();
 
-    expect(
-      find.text('Please pick at least one colour aesthetic.'),
-      findsOneWidget,
-    );
-    expect(find.text(disclaimer), findsNothing);
+    // One in the tile and one in the label above the tiles.
+    expect(find.text('Lilac & Silver'), findsNWidgets(2));
+  });
+
+  testWidgets('FR-AI-03: Sim Timeout forces the fallback notice', (
+    tester,
+  ) async {
+    await _openScreen(tester, MockAiRecommenderService(delay: Duration.zero));
+
+    await tester.tap(find.byType(Checkbox));
+    await tester.pump();
+    await tester.tap(find.text('✦ Curate My Bead Design'));
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('short breather'), findsOneWidget);
+    expect(find.text('Retry AI'), findsOneWidget);
   });
 
   testWidgets('FR-AI-01: shows a result card with the AI disclaimer', (
@@ -47,10 +58,11 @@ void main() {
   ) async {
     await _openScreen(tester, MockAiRecommenderService(delay: Duration.zero));
 
-    await tester.tap(find.text('Generate Bespoke Design'));
+    await tester.tap(find.text('✦ Curate My Bead Design'));
     await tester.pumpAndSettle();
 
     expect(find.text(disclaimer), findsOneWidget);
+    expect(find.byType(BraceletPreview), findsOneWidget);
     expect(find.text('Use in Reservation'), findsOneWidget);
   });
 
@@ -62,7 +74,7 @@ void main() {
       MockAiRecommenderService(delay: Duration.zero, simulateOutage: true),
     );
 
-    await tester.tap(find.text('Generate Bespoke Design'));
+    await tester.tap(find.text('✦ Curate My Bead Design'));
     await tester.pumpAndSettle();
 
     expect(find.textContaining('short breather'), findsOneWidget);
@@ -74,7 +86,7 @@ void main() {
   ) async {
     await _openScreen(tester, MockAiRecommenderService(delay: Duration.zero));
 
-    await tester.tap(find.text('Generate Bespoke Design'));
+    await tester.tap(find.text('✦ Curate My Bead Design'));
     await tester.pumpAndSettle();
     await tester.tap(find.byIcon(Icons.thumb_up_alt_outlined));
     await tester.pump();
@@ -100,11 +112,12 @@ void main() {
       ),
     );
 
-    await tester.tap(find.text('Generate Bespoke Design'));
+    await tester.tap(find.text('✦ Curate My Bead Design'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Use in Reservation'));
-    await tester.pump();
-
+await tester.ensureVisible(find.text('Use in Reservation'));
+await tester.pumpAndSettle();
+await tester.tap(find.text('Use in Reservation'));
+await tester.pumpAndSettle();
     expect(handedOff, isNotNull);
     expect(handedOff!.designSummary, isNotEmpty);
   });
