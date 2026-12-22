@@ -1,6 +1,10 @@
-import 'package:flutter/material.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
+
 import '../../theme/app_theme.dart';
+import '../../providers/admin_product_provider.dart';
 import '../customer/customer_home_screen.dart';
 import '../admin/admin_home_screen.dart';
 
@@ -52,18 +56,48 @@ class _AuthScreenState extends State<AuthScreen> {
       final auth = FirebaseAuth.instance;
       final email = _emailCtrl.text.trim();
       final password = _passCtrl.text;
+      final credential = _showRegister
+          ? await auth.createUserWithEmailAndPassword(
+              email: email,
+              password: password,
+            )
+          : await auth.signInWithEmailAndPassword(
+              email: email,
+              password: password,
+            );
+      final user = credential.user;
+      if (user == null) {
+        throw StateError('Authentication did not return a user account.');
+      }
 
       if (_showRegister) {
-        final cred = await auth.createUserWithEmailAndPassword(
-          email: email,
-          password: password,
-        );
-        await cred.user?.updateDisplayName(_nameCtrl.text.trim());
+        final displayName = _nameCtrl.text.trim();
+        await user.updateDisplayName(displayName);
+        await FirebaseFirestore.instance.collection('users').doc(user.uid).set({
+          'email': email,
+          'displayName': displayName,
+          'role': UserRole.customer.name,
+        });
       } else {
-        await auth.signInWithEmailAndPassword(
-          email: email,
-          password: password,
-        );
+        final profile = await FirebaseFirestore.instance
+            .collection('users')
+            .doc(user.uid)
+            .get();
+        if (!profile.exists && _role == UserRole.customer) {
+          await FirebaseFirestore.instance
+              .collection('users')
+              .doc(user.uid)
+              .set({
+                'email': email,
+                'displayName': user.displayName ?? '',
+                'role': UserRole.customer.name,
+              });
+        } else if (profile.data()?['role'] != _role.name) {
+          await auth.signOut();
+          throw StateError(
+            'This account is not authorized for the selected role.',
+          );
+        }
       }
 
       if (!mounted) return;
@@ -75,19 +109,38 @@ class _AuthScreenState extends State<AuthScreen> {
           backgroundColor: AppColors.sage,
         ),
       );
-          Navigator.of(context).pushReplacement(
+      Navigator.of(context).pushReplacement(
         MaterialPageRoute(
-          builder: (_) => _role == UserRole.admin
-              ? const AdminHomeScreen()
-              : const CustomerHomeScreen(),
+          builder: (_) => ChangeNotifierProvider(
+            create: (_) => AdminProductProvider(),
+            child: _role == UserRole.admin
+                ? const AdminHomeScreen()
+                : const CustomerHomeScreen(),
+          ),
         ),
       );
-
     } on FirebaseAuthException catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(e.message ?? 'Authentication failed'),
+          backgroundColor: AppColors.error,
+        ),
+      );
+    } on FirebaseException catch (e) {
+      await FirebaseAuth.instance.signOut();
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(e.message ?? 'Could not load your account profile.'),
+          backgroundColor: AppColors.error,
+        ),
+      );
+    } on StateError catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(e.message.toString()),
           backgroundColor: AppColors.error,
         ),
       );
@@ -97,26 +150,29 @@ class _AuthScreenState extends State<AuthScreen> {
   }
 
   Future<void> _continueAsGuest() async {
-  try {
-    await FirebaseAuth.instance.signOut();
+    try {
+      await FirebaseAuth.instance.signOut();
 
-    if (!mounted) return;
+      if (!mounted) return;
 
-    Navigator.of(context).pushReplacement(
-      MaterialPageRoute(
-        builder: (_) => const CustomerHomeScreen(),
-      ),
-    );
-  } catch (e) {
-    if (!mounted) return;
+      Navigator.of(context).pushReplacement(
+        MaterialPageRoute(
+          builder: (_) => ChangeNotifierProvider(
+            create: (_) => AdminProductProvider(),
+            child: const CustomerHomeScreen(),
+          ),
+        ),
+      );
+    } catch (e) {
+      if (!mounted) return;
 
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Unable to continue as guest. Please try again.'),
-      ),
-    );
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Unable to continue as guest. Please try again.'),
+        ),
+      );
+    }
   }
-}
 
   @override
   Widget build(BuildContext context) {
@@ -150,27 +206,35 @@ class _AuthScreenState extends State<AuthScreen> {
                             color: AppColors.sageLight,
                             borderRadius: BorderRadius.circular(18),
                           ),
-                          child: const Icon(Icons.diamond_outlined,
-                              color: AppColors.sage, size: 28),
+                          child: const Icon(
+                            Icons.diamond_outlined,
+                            color: AppColors.sage,
+                            size: 28,
+                          ),
                         ),
                       ),
                       const SizedBox(height: 14),
-                      const Text('beadaries',
-                          textAlign: TextAlign.center,
-                          style: TextStyle(
-                              fontSize: 24,
-                              fontWeight: FontWeight.w700,
-                              color: AppColors.sage)),
+                      const Text(
+                        'beadaries',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          fontSize: 24,
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.sage,
+                        ),
+                      ),
                       const SizedBox(height: 4),
                       Text(
                         isAdmin
                             ? 'Owner Studio • Inventory & Approvals'
                             : (_showRegister
-                                ? 'Create your account'
-                                : 'Welcome back'),
+                                  ? 'Create your account'
+                                  : 'Welcome back'),
                         textAlign: TextAlign.center,
                         style: const TextStyle(
-                            fontSize: 13, color: AppColors.muted),
+                          fontSize: 13,
+                          color: AppColors.muted,
+                        ),
                       ),
                       const SizedBox(height: 20),
                       _RoleSwitch(role: _role, onChanged: _setRole),
@@ -179,8 +243,9 @@ class _AuthScreenState extends State<AuthScreen> {
                         TextFormField(
                           controller: _nameCtrl,
                           textCapitalization: TextCapitalization.words,
-                          decoration:
-                              const InputDecoration(hintText: 'Full name'),
+                          decoration: const InputDecoration(
+                            hintText: 'Full name',
+                          ),
                           validator: (v) => (v == null || v.trim().isEmpty)
                               ? 'Please enter your name'
                               : null,
@@ -191,7 +256,8 @@ class _AuthScreenState extends State<AuthScreen> {
                         controller: _emailCtrl,
                         keyboardType: TextInputType.emailAddress,
                         decoration: InputDecoration(
-                            hintText: isAdmin ? 'Admin email' : 'Email'),
+                          hintText: isAdmin ? 'Admin email' : 'Email',
+                        ),
                         validator: (v) {
                           final s = v?.trim() ?? '';
                           if (s.isEmpty) return 'Please enter your email';
@@ -210,10 +276,11 @@ class _AuthScreenState extends State<AuthScreen> {
                           hintText: 'Password',
                           suffixIcon: IconButton(
                             icon: Icon(
-                                _obscure
-                                    ? Icons.visibility_off_outlined
-                                    : Icons.visibility_outlined,
-                                color: AppColors.muted),
+                              _obscure
+                                  ? Icons.visibility_off_outlined
+                                  : Icons.visibility_outlined,
+                              color: AppColors.muted,
+                            ),
                             onPressed: () =>
                                 setState(() => _obscure = !_obscure),
                           ),
@@ -234,7 +301,8 @@ class _AuthScreenState extends State<AuthScreen> {
                           controller: _confirmCtrl,
                           obscureText: _obscure,
                           decoration: const InputDecoration(
-                              hintText: 'Confirm password'),
+                            hintText: 'Confirm password',
+                          ),
                           validator: (v) => v != _passCtrl.text
                               ? 'Passwords do not match'
                               : null,
@@ -248,38 +316,36 @@ class _AuthScreenState extends State<AuthScreen> {
                           style: FilledButton.styleFrom(
                             backgroundColor: AppColors.sage,
                             shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(28)),
+                              borderRadius: BorderRadius.circular(28),
+                            ),
                           ),
                           child: _loading
                               ? const SizedBox(
                                   width: 22,
                                   height: 22,
                                   child: CircularProgressIndicator(
-                                      strokeWidth: 2.5, color: Colors.white))
+                                    strokeWidth: 2.5,
+                                    color: Colors.white,
+                                  ),
+                                )
                               : Text(
                                   isAdmin
                                       ? 'Enter Studio'
                                       : (_showRegister
-                                          ? 'Create Account'
-                                          : 'Sign In'),
+                                            ? 'Create Account'
+                                            : 'Sign In'),
                                   style: const TextStyle(
-                                      fontSize: 15,
-                                      fontWeight: FontWeight.w600),
+                                    fontSize: 15,
+                                    fontWeight: FontWeight.w600,
+                                  ),
                                 ),
                         ),
                       ),
                                             const SizedBox(height: 12),
                       if (!isAdmin)
                         TextButton(
-                          onPressed:
-                              _loading ? null : _continueAsGuest,
-                          child: const Text(
-                            'Continue as Guest',
-                            style: TextStyle(
-                              color: AppColors.sage,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
+                          onPressed: _loading ? null : _continueAsGuest,
+                          child: const Text('Continue as Guest'),
                         ),
                       if (!isAdmin) ...[
                         const SizedBox(height: 16),
@@ -291,7 +357,9 @@ class _AuthScreenState extends State<AuthScreen> {
                                   ? 'Already have an account? '
                                   : "Don't have an account? ",
                               style: const TextStyle(
-                                  fontSize: 13, color: AppColors.muted),
+                                fontSize: 13,
+                                color: AppColors.muted,
+                              ),
                             ),
                             GestureDetector(
                               onTap: () => setState(() {
