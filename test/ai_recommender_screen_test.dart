@@ -114,10 +114,10 @@ void main() {
 
     await tester.tap(find.text('✦ Curate My Bead Design'));
     await tester.pumpAndSettle();
-await tester.ensureVisible(find.text('Use in Reservation'));
-await tester.pumpAndSettle();
-await tester.tap(find.text('Use in Reservation'));
-await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Use in Reservation'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Use in Reservation'));
+    await tester.pumpAndSettle();
     expect(handedOff, isNotNull);
     expect(handedOff!.designSummary, isNotEmpty);
   });

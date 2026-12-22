@@ -239,26 +239,25 @@ class _AiRecommenderScreenState extends State<AiRecommenderScreen> {
             onChanged: (v) => setState(() => _occasion = v),
           ),
           const SizedBox(height: 16),
-         Row(
-  children: [
-    Expanded(
-      child: _label('Outfit Color Palette'),
-    ),
-    const SizedBox(width: 8),
-    Flexible(
-      child: Text(
-        _palette,
-        textAlign: TextAlign.end,
-        overflow: TextOverflow.ellipsis,
-        style: const TextStyle(
-          fontSize: 12,
-          fontWeight: FontWeight.w600,
-          color: AppColors.purple,
-        ),
-      ),
-    ),
-  ],
-),          for (var i = 0; i < kColourOptions.length; i += 2)
+          Row(
+            children: [
+              Expanded(child: _label('Outfit Color Palette')),
+              const SizedBox(width: 8),
+              Flexible(
+                child: Text(
+                  _palette,
+                  textAlign: TextAlign.end,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.purple,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          for (var i = 0; i < kColourOptions.length; i += 2)
             Padding(
               padding: const EdgeInsets.only(bottom: 8),
               child: Row(
