@@ -11,6 +11,7 @@ import '../../services/reservation_store.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/product_image_view.dart';
 import '../customer_reservation_screen.dart';
+import '../../constants/product_images.dart';
 
 class ProductDetailsScreen extends StatelessWidget {
   final Product product;
@@ -34,20 +35,32 @@ class ProductDetailsScreen extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Product image
-            SizedBox(
-              height: 320,
-              width: double.infinity,
-              child: product.imageUrls.isNotEmpty
-                  ? PageView.builder(
-                      itemCount: product.imageUrls.length,
-                      itemBuilder: (context, index) => ProductImageView(
-                        source: product.imageUrls[index],
-                        placeholder: _imagePlaceholder(),
-                      ),
-                    )
-                  : _imagePlaceholder(),
-            ),
+          
+         // Product image
+Builder(
+  builder: (context) {
+    final images = product.imageUrls.isNotEmpty
+        ? product.imageUrls
+        : [
+            if (productImages[product.productId] != null)
+              productImages[product.productId]!,
+          ];
+
+    return SizedBox(
+      height: 320,
+      width: double.infinity,
+      child: images.isNotEmpty
+          ? PageView.builder(
+              itemCount: images.length,
+              itemBuilder: (context, index) => ProductImageView(
+                source: images[index],
+                placeholder: _imagePlaceholder(),
+              ),
+            )
+          : _imagePlaceholder(),
+    );
+  },
+),
 
             Padding(
               padding: const EdgeInsets.all(24),
