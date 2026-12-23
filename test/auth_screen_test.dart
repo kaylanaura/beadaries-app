@@ -52,14 +52,8 @@ void main() {
     testWidgets('shows error for invalid email', (tester) async {
       await tester.pumpWidget(const MaterialApp(home: AuthScreen()));
 
-      await tester.enterText(
-        find.byType(TextFormField).at(0),
-        'invalid-email',
-      );
-      await tester.enterText(
-        find.byType(TextFormField).at(1),
-        'password123',
-      );
+      await tester.enterText(find.byType(TextFormField).at(0), 'invalid-email');
+      await tester.enterText(find.byType(TextFormField).at(1), 'password123');
 
       await tester.tap(find.text('Sign In'));
       await tester.pumpAndSettle();
@@ -102,14 +96,8 @@ void main() {
         find.byType(TextFormField).at(1),
         'ailin@gmail.com',
       );
-      await tester.enterText(
-        find.byType(TextFormField).at(2),
-        'password123',
-      );
-      await tester.enterText(
-        find.byType(TextFormField).at(3),
-        'different123',
-      );
+      await tester.enterText(find.byType(TextFormField).at(2), 'password123');
+      await tester.enterText(find.byType(TextFormField).at(3), 'different123');
 
       await tester.tap(find.text('Create Account'));
       await tester.pumpAndSettle();
@@ -117,9 +105,7 @@ void main() {
       expect(find.text('Passwords do not match'), findsOneWidget);
     });
 
-    testWidgets('shows error when registration name is empty', (
-      tester,
-    ) async {
+    testWidgets('shows error when registration name is empty', (tester) async {
       await tester.pumpWidget(const MaterialApp(home: AuthScreen()));
 
       await tester.tap(find.text('Register'));
@@ -129,14 +115,8 @@ void main() {
         find.byType(TextFormField).at(1),
         'ailin@gmail.com',
       );
-      await tester.enterText(
-        find.byType(TextFormField).at(2),
-        'password123',
-      );
-      await tester.enterText(
-        find.byType(TextFormField).at(3),
-        'password123',
-      );
+      await tester.enterText(find.byType(TextFormField).at(2), 'password123');
+      await tester.enterText(find.byType(TextFormField).at(3), 'password123');
 
       await tester.tap(find.text('Create Account'));
       await tester.pumpAndSettle();
@@ -144,23 +124,15 @@ void main() {
       expect(find.text('Please enter your name'), findsOneWidget);
     });
 
-    testWidgets('shows error when registration email is empty', (
-      tester,
-    ) async {
+    testWidgets('shows error when registration email is empty', (tester) async {
       await tester.pumpWidget(const MaterialApp(home: AuthScreen()));
 
       await tester.tap(find.text('Register'));
       await tester.pumpAndSettle();
 
       await tester.enterText(find.byType(TextFormField).at(0), 'Ailin');
-      await tester.enterText(
-        find.byType(TextFormField).at(2),
-        'password123',
-      );
-      await tester.enterText(
-        find.byType(TextFormField).at(3),
-        'password123',
-      );
+      await tester.enterText(find.byType(TextFormField).at(2), 'password123');
+      await tester.enterText(find.byType(TextFormField).at(3), 'password123');
 
       await tester.tap(find.text('Create Account'));
       await tester.pumpAndSettle();
