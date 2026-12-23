@@ -22,11 +22,17 @@ class ProductImageView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final path = source;
-    if (path == null || path.isEmpty) return placeholder;
 
+    if (path == null || path.isEmpty) {
+      return placeholder;
+    }
+
+    // Base64 / memory images
     if (path.startsWith('data:')) {
       final data = Uri.tryParse(path)?.data;
+
       if (data == null) return placeholder;
+
       return Image.memory(
         data.contentAsBytes(),
         width: width,
@@ -36,6 +42,7 @@ class ProductImageView extends StatelessWidget {
       );
     }
 
+    // Network images
     if (path.startsWith('http')) {
       return Image.network(
         path,
@@ -46,6 +53,18 @@ class ProductImageView extends StatelessWidget {
       );
     }
 
+    // Flutter bundled assets
+    if (path.startsWith('assets/')) {
+      return Image.asset(
+        path,
+        width: width,
+        height: height,
+        fit: fit,
+        errorBuilder: (_, _, _) => placeholder,
+      );
+    }
+
+    // Local device files
     if (kIsWeb) return placeholder;
 
     return Image.file(
