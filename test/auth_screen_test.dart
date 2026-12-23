@@ -160,4 +160,63 @@ void main() {
       expect(find.text('Please enter your password'), findsOneWidget);
     });
   });
+  testWidgets('toggles password visibility', (tester) async {
+    await tester.pumpWidget(const MaterialApp(home: AuthScreen()));
+
+    expect(find.byIcon(Icons.visibility_off_outlined), findsOneWidget);
+
+    await tester.tap(find.byIcon(Icons.visibility_off_outlined));
+    await tester.pumpAndSettle();
+
+    expect(find.byIcon(Icons.visibility_outlined), findsOneWidget);
+  });
+  testWidgets(
+    'shows guest access again when switching from Admin to Customer',
+    (tester) async {
+      await tester.pumpWidget(const MaterialApp(home: AuthScreen()));
+
+      await tester.tap(find.text('Admin'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Continue as Guest'), findsNothing);
+
+      await tester.tap(find.text('Customer'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Continue as Guest'), findsOneWidget);
+      expect(find.text('Sign In'), findsOneWidget);
+    },
+  );
+  testWidgets('hides registration fields when switching to Admin', (
+    tester,
+  ) async {
+    await tester.pumpWidget(const MaterialApp(home: AuthScreen()));
+
+    await tester.tap(find.text('Register'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Full name'), findsOneWidget);
+
+    await tester.tap(find.text('Admin'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Full name'), findsNothing);
+    expect(find.text('Confirm password'), findsNothing);
+    expect(find.text('Enter Studio'), findsOneWidget);
+  });
+  testWidgets('shows error when confirm password is empty', (tester) async {
+    await tester.pumpWidget(const MaterialApp(home: AuthScreen()));
+
+    await tester.tap(find.text('Register'));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(find.byType(TextFormField).at(0), 'Ailin');
+    await tester.enterText(find.byType(TextFormField).at(1), 'ailin@gmail.com');
+    await tester.enterText(find.byType(TextFormField).at(2), 'password123');
+
+    await tester.tap(find.text('Create Account'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Passwords do not match'), findsOneWidget);
+  });
 }
