@@ -4,7 +4,7 @@
 
     <application
 
-        android:label="beadaries_prototype"
+        android:label="Beadaries"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity

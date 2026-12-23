@@ -1,5 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
@@ -119,7 +120,9 @@ class _AuthScreenState extends State<AuthScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
-            '${_role.name} ${_showRegister ? "registered" : "logged in"}!',
+            _showRegister
+                ? 'Account created successfully.'
+                : 'Signed in successfully.',
           ),
           backgroundColor: AppColors.sage,
         ),
@@ -153,13 +156,16 @@ class _AuthScreenState extends State<AuthScreen> {
         SnackBar(content: Text(message), backgroundColor: AppColors.error),
       );
     } on FirebaseException catch (e) {
+      debugPrint('Profile error: ${e.code}');
       await _auth.signOut();
 
       if (!mounted) return;
 
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(e.message ?? 'Could not load your account profile.'),
+          content: const Text(
+            'Could not load your account profile. Please try again.',
+          ),
           backgroundColor: AppColors.error,
         ),
       );

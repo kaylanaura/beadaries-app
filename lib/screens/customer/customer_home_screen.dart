@@ -39,6 +39,8 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final isGuest = FirebaseAuth.instance.currentUser == null;
+
     return Scaffold(
       appBar: AppBar(
         backgroundColor: AppColors.cream,
@@ -48,8 +50,11 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
         ),
         actions: [
           IconButton(
-            icon: const Icon(Icons.logout_rounded, color: AppColors.sage),
-            tooltip: 'Sign Out',
+            icon: Icon(
+              isGuest ? Icons.login_rounded : Icons.logout_rounded,
+              color: AppColors.sage,
+            ),
+            tooltip: isGuest ? 'Sign In' : 'Sign Out',
             onPressed: () => _logout(context),
           ),
         ],
