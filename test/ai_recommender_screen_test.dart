@@ -15,7 +15,7 @@ Future<void> _openScreen(
   WidgetTester tester,
   MockAiRecommenderService service,
 ) async {
-  await tester.binding.setSurfaceSize(const Size(420, 1800));
+  await tester.binding.setSurfaceSize(const Size(420, 2200));
   addTearDown(() => tester.binding.setSurfaceSize(null));
   await tester.pumpWidget(
     MaterialApp(home: AiRecommenderScreen(service: service)),
@@ -99,7 +99,7 @@ void main() {
     tester,
   ) async {
     AiRecommendation? handedOff;
-    await tester.binding.setSurfaceSize(const Size(420, 1800));
+    await tester.binding.setSurfaceSize(const Size(420, 2200));
     addTearDown(() => tester.binding.setSurfaceSize(null));
     await tester.pumpWidget(
       MaterialApp(

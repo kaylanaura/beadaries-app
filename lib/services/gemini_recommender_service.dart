@@ -66,6 +66,7 @@ class GeminiAiRecommenderService implements AiRecommenderService {
     // NFR-AI-04: only style choices are sent, never names, phones or emails.
     final request = {
       'occasion': prefs.occasion,
+      'style': prefs.style,
       'colours': prefs.selectedColours.toList(),
       'accessoryType': prefs.accessoryType,
       'maxBudgetMYR': prefs.maxBudgetMYR,
@@ -99,9 +100,16 @@ class GeminiAiRecommenderService implements AiRecommenderService {
   }
 
   @override
-  AiRecommendation fallback(AiPreferences prefs) {
+  Future<AiRecommendation> fallback(AiPreferences prefs) async {
     _lastLog = null;
-    final source = _catalogue ?? ReservationStore.instance.products;
+    if (_catalogue == null) {
+      try {
+        _catalogue = await _loadCatalogue().timeout(const Duration(seconds: 3));
+      } catch (_) {
+        // Offline or Firebase unavailable: show no pieces, never demo data.
+      }
+    }
+    final source = _catalogue ?? <BeadProduct>[];
     final picks = fallbackPicks(source, prefs);
     return AiRecommendation(
       designTitle: 'Handpicked for you',

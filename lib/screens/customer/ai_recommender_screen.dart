@@ -5,14 +5,18 @@
 
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
 
 import '../../models/ai_recommendation.dart';
+import '../../providers/admin_product_provider.dart';
 import '../../services/ai_recommender_service.dart';
 import '../../services/gemini_recommender_service.dart';
 import '../../services/reservation_store.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/bracelet_preview.dart';
+import 'product_details_screen.dart';
 
 /// UI-08 screen. Self-contained so the navigation owner (Amreen) can place it in a tab.
 class AiRecommenderScreen extends StatefulWidget {
@@ -43,6 +47,7 @@ class _AiRecommenderScreenState extends State<AiRecommenderScreen> {
   String _accessory = kAccessoryOptions.first;
   double _budget = 35;
   String _occasion = kOccasionOptions.first;
+  String _style = kStyleOptions.first;
 
   /// Demo switch (like the prototype's "Sim Timeout"): forces the fallback.
   bool _simulateTimeout = false;
@@ -59,6 +64,7 @@ class _AiRecommenderScreenState extends State<AiRecommenderScreen> {
     accessoryType: _accessory,
     maxBudgetMYR: _budget,
     occasion: _occasion,
+    style: _style,
   );
 
   /// FR-AI-01: validate, call the AI, and fall back if it fails (FR-AI-03).
@@ -81,7 +87,7 @@ class _AiRecommenderScreenState extends State<AiRecommenderScreen> {
       result = await _service.recommend(prefs).timeout(_timeout);
     } catch (_) {
       // Any error or timeout: never crash, show curated pieces instead.
-      result = _service.fallback(prefs);
+      result = await _service.fallback(prefs);
     }
 
     if (!mounted) return;
@@ -117,6 +123,21 @@ class _AiRecommenderScreenState extends State<AiRecommenderScreen> {
     } else {
       _showSnack('Design notes ready: ${result.designSummary}');
     }
+  }
+
+  void _openProduct(BeadProduct product) {
+    final found = context.read<AdminProductProvider>().allProducts.where(
+      (p) => p.productId == product.id,
+    );
+    if (found.isEmpty) {
+      _showSnack('Product details are not available.');
+      return;
+    }
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => ProductDetailsScreen(product: found.first),
+      ),
+    );
   }
 
   void _showSnack(String message) {
@@ -185,18 +206,19 @@ class _AiRecommenderScreenState extends State<AiRecommenderScreen> {
                   ),
                 ),
               ),
-              Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const Text('Sim Timeout', style: TextStyle(fontSize: 11)),
-                  Checkbox(
-                    value: _simulateTimeout,
-                    activeColor: AppColors.purple,
-                    onChanged: (v) =>
-                        setState(() => _simulateTimeout = v ?? false),
-                  ),
-                ],
-              ),
+              if (kDebugMode)
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Text('Sim Timeout', style: TextStyle(fontSize: 11)),
+                    Checkbox(
+                      value: _simulateTimeout,
+                      activeColor: AppColors.purple,
+                      onChanged: (v) =>
+                          setState(() => _simulateTimeout = v ?? false),
+                    ),
+                  ],
+                ),
             ],
           ),
           const SizedBox(height: 8),
@@ -237,6 +259,13 @@ class _AiRecommenderScreenState extends State<AiRecommenderScreen> {
             value: _occasion,
             labels: {for (final o in kOccasionOptions) o: o},
             onChanged: (v) => setState(() => _occasion = v),
+          ),
+          const SizedBox(height: 16),
+          _label('Style'),
+          _dropdown(
+            value: _style,
+            labels: {for (final s in kStyleOptions) s: s},
+            onChanged: (v) => setState(() => _style = v),
           ),
           const SizedBox(height: 16),
           Row(
@@ -533,23 +562,26 @@ class _AiRecommenderScreenState extends State<AiRecommenderScreen> {
 
   /// One in-stock product line: name, category and price.
   Widget _productRow(BeadProduct product) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 4),
-      child: Row(
-        children: [
-          const Icon(Icons.circle, size: 8, color: AppColors.sage),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Text(
-              '${product.name} (${product.category})',
-              style: const TextStyle(fontSize: 13),
+    return InkWell(
+      onTap: () => _openProduct(product),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 4),
+        child: Row(
+          children: [
+            const Icon(Icons.circle, size: 8, color: AppColors.sage),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                '${product.name} (${product.category})',
+                style: const TextStyle(fontSize: 13),
+              ),
             ),
-          ),
-          Text(
-            'RM ${product.priceMYR.toStringAsFixed(2)}',
-            style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
-          ),
-        ],
+            Text(
+              'RM ${product.priceMYR.toStringAsFixed(2)}',
+              style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+            ),
+          ],
+        ),
       ),
     );
   }
