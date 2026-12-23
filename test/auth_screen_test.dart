@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:firebase_auth_mocks/firebase_auth_mocks.dart';
 
 import 'package:beadaries_prototype/screens/auth/auth_screen.dart';
 
@@ -387,5 +388,24 @@ void main() {
       find.text('Unable to continue as guest. Please try again.'),
       findsOneWidget,
     );
+  });
+  testWidgets('handles sign-in failure', (tester) async {
+    final mockAuth = MockFirebaseAuth();
+
+    await tester.pumpWidget(MaterialApp(home: AuthScreen(auth: mockAuth)));
+
+    await tester.enterText(
+      find.byType(TextFormField).at(0),
+      'unknown@gmail.com',
+    );
+    await tester.enterText(find.byType(TextFormField).at(1), 'password123');
+
+    await tester.tap(find.text('Sign In'));
+    await tester.pump();
+    await tester.pump();
+
+    expect(find.byType(SnackBar), findsOneWidget);
+
+    await tester.pump(const Duration(seconds: 5));
   });
 }
