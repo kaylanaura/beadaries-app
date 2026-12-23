@@ -142,7 +142,10 @@ void main() {
     await open(tester, FakeDb(fail: true));
     await signIn(tester);
 
-    expect(find.text('No access'), findsOneWidget);
+    expect(
+      find.text('Could not load your account profile. Please try again.'),
+      findsOneWidget,
+    );
   });
 
   testWidgets('continues as guest', (tester) async {
