@@ -119,7 +119,9 @@ class _AuthScreenState extends State<AuthScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
-            '${_role.name} ${_showRegister ? "registered" : "logged in"}!',
+            _showRegister
+                ? 'Account created successfully.'
+                : 'Signed in successfully.',
           ),
           backgroundColor: AppColors.sage,
         ),
@@ -153,13 +155,16 @@ class _AuthScreenState extends State<AuthScreen> {
         SnackBar(content: Text(message), backgroundColor: AppColors.error),
       );
     } on FirebaseException catch (e) {
+      debugPrint('Profile error: ${e.code}');
       await _auth.signOut();
 
       if (!mounted) return;
 
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(e.message ?? 'Could not load your account profile.'),
+          content: const Text(
+            'Could not load your account profile. Please try again.',
+          ),
           backgroundColor: AppColors.error,
         ),
       );
