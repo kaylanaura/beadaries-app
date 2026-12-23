@@ -11,8 +11,13 @@ import '../admin/admin_home_screen.dart';
 enum UserRole { customer, admin }
 
 class AuthScreen extends StatefulWidget {
-  const AuthScreen({super.key});
+  final FirebaseAuth? auth;
+  final FirebaseFirestore? firestore;
 
+  /// Replaces the home screen after sign-in. Used by tests.
+  final Widget Function(UserRole role)? homeBuilder;
+
+  const AuthScreen({super.key, this.auth, this.firestore, this.homeBuilder});
   @override
   State<AuthScreen> createState() => _AuthScreenState();
 }
@@ -29,6 +34,11 @@ class _AuthScreenState extends State<AuthScreen> {
   bool _obscure = true;
   bool _loading = false;
 
+  FirebaseAuth get _auth => widget.auth ?? FirebaseAuth.instance;
+
+  FirebaseFirestore get _firestore =>
+      widget.firestore ?? FirebaseFirestore.instance;
+
   bool get _showRegister => _role == UserRole.customer && _isRegister;
 
   @override
@@ -40,22 +50,26 @@ class _AuthScreenState extends State<AuthScreen> {
     super.dispose();
   }
 
-  void _setRole(UserRole r) {
+  void _setRole(UserRole role) {
     setState(() {
-      _role = r;
-      if (r == UserRole.admin) _isRegister = false;
+      _role = role;
+      if (role == UserRole.admin) {
+        _isRegister = false;
+      }
       _formKey.currentState?.reset();
     });
   }
 
   Future<void> _submit() async {
     if (!_formKey.currentState!.validate()) return;
+
     setState(() => _loading = true);
 
     try {
-      final auth = FirebaseAuth.instance;
+      final auth = _auth;
       final email = _emailCtrl.text.trim();
       final password = _passCtrl.text;
+
       final credential = _showRegister
           ? await auth.createUserWithEmailAndPassword(
               email: email,
@@ -65,33 +79,35 @@ class _AuthScreenState extends State<AuthScreen> {
               email: email,
               password: password,
             );
+
       final user = credential.user;
+
       if (user == null) {
         throw StateError('Authentication did not return a user account.');
       }
 
       if (_showRegister) {
         final displayName = _nameCtrl.text.trim();
+
         await user.updateDisplayName(displayName);
-        await FirebaseFirestore.instance.collection('users').doc(user.uid).set({
+
+        await _firestore.collection('users').doc(user.uid).set({
           'email': email,
           'displayName': displayName,
           'role': UserRole.customer.name,
         });
       } else {
-        final profile = await FirebaseFirestore.instance
+        final profile = await _firestore
             .collection('users')
             .doc(user.uid)
             .get();
+
         if (!profile.exists && _role == UserRole.customer) {
-          await FirebaseFirestore.instance
-              .collection('users')
-              .doc(user.uid)
-              .set({
-                'email': email,
-                'displayName': user.displayName ?? '',
-                'role': UserRole.customer.name,
-              });
+          await _firestore.collection('users').doc(user.uid).set({
+            'email': email,
+            'displayName': user.displayName ?? '',
+            'role': UserRole.customer.name,
+          });
         } else if (profile.data()?['role'] != _role.name) {
           await auth.signOut();
           throw StateError('Unauthorized access.');
@@ -99,6 +115,7 @@ class _AuthScreenState extends State<AuthScreen> {
       }
 
       if (!mounted) return;
+
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
@@ -107,13 +124,16 @@ class _AuthScreenState extends State<AuthScreen> {
           backgroundColor: AppColors.sage,
         ),
       );
+
       Navigator.of(context).pushReplacement(
         MaterialPageRoute(
           builder: (_) => ChangeNotifierProvider(
             create: (_) => AdminProductProvider(),
-            child: _role == UserRole.admin
-                ? const AdminHomeScreen()
-                : const CustomerHomeScreen(),
+            child:
+                widget.homeBuilder?.call(_role) ??
+                (_role == UserRole.admin
+                    ? const AdminHomeScreen()
+                    : const CustomerHomeScreen()),
           ),
         ),
       );
@@ -133,8 +153,10 @@ class _AuthScreenState extends State<AuthScreen> {
         SnackBar(content: Text(message), backgroundColor: AppColors.error),
       );
     } on FirebaseException catch (e) {
-      await FirebaseAuth.instance.signOut();
+      await _auth.signOut();
+
       if (!mounted) return;
+
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(e.message ?? 'Could not load your account profile.'),
@@ -143,6 +165,7 @@ class _AuthScreenState extends State<AuthScreen> {
       );
     } on StateError catch (e) {
       if (!mounted) return;
+
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(e.message.toString()),
@@ -150,13 +173,15 @@ class _AuthScreenState extends State<AuthScreen> {
         ),
       );
     } finally {
-      if (mounted) setState(() => _loading = false);
+      if (mounted) {
+        setState(() => _loading = false);
+      }
     }
   }
 
   Future<void> _continueAsGuest() async {
     try {
-      await FirebaseAuth.instance.signOut();
+      await _auth.signOut();
 
       if (!mounted) return;
 
@@ -164,7 +189,9 @@ class _AuthScreenState extends State<AuthScreen> {
         MaterialPageRoute(
           builder: (_) => ChangeNotifierProvider(
             create: (_) => AdminProductProvider(),
-            child: const CustomerHomeScreen(),
+            child:
+                widget.homeBuilder?.call(UserRole.customer) ??
+                const CustomerHomeScreen(),
           ),
         ),
       );
@@ -251,7 +278,8 @@ class _AuthScreenState extends State<AuthScreen> {
                           decoration: const InputDecoration(
                             hintText: 'Full name',
                           ),
-                          validator: (v) => (v == null || v.trim().isEmpty)
+                          validator: (value) =>
+                              (value == null || value.trim().isEmpty)
                               ? 'Please enter your name'
                               : null,
                         ),
@@ -263,13 +291,18 @@ class _AuthScreenState extends State<AuthScreen> {
                         decoration: InputDecoration(
                           hintText: isAdmin ? 'Admin email' : 'Email',
                         ),
-                        validator: (v) {
-                          final s = v?.trim() ?? '';
-                          if (s.isEmpty) return 'Please enter your email';
+                        validator: (value) {
+                          final email = value?.trim() ?? '';
+
+                          if (email.isEmpty) {
+                            return 'Please enter your email';
+                          }
+
                           if (!RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$')
-                              .hasMatch(s)) {
+                              .hasMatch(email)) {
                             return 'Enter a valid email';
                           }
+
                           return null;
                         },
                       ),
@@ -286,17 +319,20 @@ class _AuthScreenState extends State<AuthScreen> {
                                   : Icons.visibility_outlined,
                               color: AppColors.muted,
                             ),
-                            onPressed: () =>
-                                setState(() => _obscure = !_obscure),
+                            onPressed: () {
+                              setState(() => _obscure = !_obscure);
+                            },
                           ),
                         ),
-                        validator: (v) {
-                          if (v == null || v.isEmpty) {
+                        validator: (value) {
+                          if (value == null || value.isEmpty) {
                             return 'Please enter your password';
                           }
-                          if (_showRegister && v.length < 6) {
+
+                          if (_showRegister && value.length < 6) {
                             return 'At least 6 characters';
                           }
+
                           return null;
                         },
                       ),
@@ -308,7 +344,7 @@ class _AuthScreenState extends State<AuthScreen> {
                           decoration: const InputDecoration(
                             hintText: 'Confirm password',
                           ),
-                          validator: (v) => v != _passCtrl.text
+                          validator: (value) => value != _passCtrl.text
                               ? 'Passwords do not match'
                               : null,
                         ),
@@ -368,10 +404,12 @@ class _AuthScreenState extends State<AuthScreen> {
                               ),
                             ),
                             GestureDetector(
-                              onTap: () => setState(() {
-                                _isRegister = !_isRegister;
-                                _formKey.currentState?.reset();
-                              }),
+                              onTap: () {
+                                setState(() {
+                                  _isRegister = !_isRegister;
+                                  _formKey.currentState?.reset();
+                                });
+                              },
                               child: Text(
                                 _showRegister ? 'Sign In' : 'Register',
                                 style: const TextStyle(
@@ -421,6 +459,7 @@ class _RoleSwitch extends StatelessWidget {
 
   Widget _buildTab(String label, UserRole target) {
     final active = role == target;
+
     return Expanded(
       child: GestureDetector(
         onTap: () => onChanged(target),
