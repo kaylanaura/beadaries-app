@@ -71,8 +71,8 @@ void main() {
     expect(broken.recommend(_prefs()), throwsA(isA<TimeoutException>()));
   });
 
-  test('FR-AI-03: fallback shows at most 4 Available products', () {
-    final result = service.fallback(_prefs());
+  test('FR-AI-03: fallback shows at most 4 Available products', () async {
+    final result = await service.fallback(_prefs());
     expect(result.isFallback, isTrue);
     expect(result.matchedProducts.length, lessThanOrEqualTo(4));
     expect(

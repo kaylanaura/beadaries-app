@@ -17,7 +17,7 @@ abstract class AiRecommenderService {
   Future<AiRecommendation> recommend(AiPreferences prefs);
 
   /// FR-AI-03: curated in-stock pieces shown when [recommend] fails.
-  AiRecommendation fallback(AiPreferences prefs);
+  Future<AiRecommendation> fallback(AiPreferences prefs);
 }
 
 /// Mock AI. It builds a design from fixed palettes and matches real products
@@ -91,7 +91,7 @@ class MockAiRecommenderService implements AiRecommenderService {
   }
 
   @override
-  AiRecommendation fallback(AiPreferences prefs) {
+  Future<AiRecommendation> fallback(AiPreferences prefs) async {
     final available = _store.products
         .where((p) => p.status == 'Available')
         .toList();
