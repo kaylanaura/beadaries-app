@@ -11,7 +11,13 @@ void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
   // App Check stops other apps from using our Gemini quota.
-  if (!kIsWeb) {
+  if (kIsWeb) {
+    await FirebaseAppCheck.instance.activate(
+      providerWeb: ReCaptchaEnterpriseProvider(
+        '6LfVW04uAAAAAA8-1u-ofAslJh1pZN0qJ_HWdrqS',
+      ),
+    );
+  } else {
     await FirebaseAppCheck.instance.activate(
       providerAndroid: kDebugMode
           ? const AndroidDebugProvider()

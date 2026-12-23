@@ -7,6 +7,8 @@ import 'package:flutter/services.dart';
 import '../services/reservation_store.dart';
 import '../theme/beadaries_theme.dart';
 
+import 'package:firebase_auth/firebase_auth.dart';
+
 class CustomerReservationScreen extends StatefulWidget {
   final BeadProduct? preselectedProduct;
   final String? initialCustomNotes;
@@ -66,6 +68,12 @@ class _CustomerReservationScreenState extends State<CustomerReservationScreen>
   }
 
   Future<void> _handleReserve() async {
+    if (FirebaseAuth.instance.currentUser == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Please sign in to make a reservation.')),
+      );
+      return;
+    }
     if (!_formKey.currentState!.validate() || _selectedProduct == null) return;
 
     setState(() => _isSubmitting = true);
