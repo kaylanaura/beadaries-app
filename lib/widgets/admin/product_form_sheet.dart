@@ -24,6 +24,7 @@ class ProductFormSheet extends StatefulWidget {
 
   /// Opens the sheet (rounded top, scrollable, keyboard safe).
   static Future<void> show(BuildContext context, {Product? product}) {
+    final provider = context.read<AdminProductProvider>();
     return showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
@@ -33,7 +34,10 @@ class ProductFormSheet extends StatefulWidget {
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
-      builder: (_) => ProductFormSheet(product: product),
+      builder: (_) => ChangeNotifierProvider<AdminProductProvider>.value(
+        value: provider,
+        child: ProductFormSheet(product: product),
+      ),
     );
   }
 
