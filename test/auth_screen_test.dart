@@ -378,18 +378,14 @@ void main() {
     });
   });
   testWidgets('shows error when guest access fails', (tester) async {
-  await tester.pumpWidget(
-    const MaterialApp(
-      home: AuthScreen(),
-    ),
-  );
+    await tester.pumpWidget(const MaterialApp(home: AuthScreen()));
 
-  await tester.tap(find.text('Continue as Guest'));
-  await tester.pump();
+    await tester.tap(find.text('Continue as Guest'));
+    await tester.pump();
 
-  expect(
-    find.text('Unable to continue as guest. Please try again.'),
-    findsOneWidget,
-  );
-});
+    expect(
+      find.text('Unable to continue as guest. Please try again.'),
+      findsOneWidget,
+    );
+  });
 }
