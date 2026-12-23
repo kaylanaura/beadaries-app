@@ -14,8 +14,10 @@ class AuthScreen extends StatefulWidget {
   final FirebaseAuth? auth;
   final FirebaseFirestore? firestore;
 
-  const AuthScreen({super.key, this.auth, this.firestore});
+  /// Replaces the home screen after sign-in. Used by tests.
+  final Widget Function(UserRole role)? homeBuilder;
 
+  const AuthScreen({super.key, this.auth, this.firestore, this.homeBuilder});
   @override
   State<AuthScreen> createState() => _AuthScreenState();
 }
@@ -127,9 +129,11 @@ class _AuthScreenState extends State<AuthScreen> {
         MaterialPageRoute(
           builder: (_) => ChangeNotifierProvider(
             create: (_) => AdminProductProvider(),
-            child: _role == UserRole.admin
-                ? const AdminHomeScreen()
-                : const CustomerHomeScreen(),
+            child:
+                widget.homeBuilder?.call(_role) ??
+                (_role == UserRole.admin
+                    ? const AdminHomeScreen()
+                    : const CustomerHomeScreen()),
           ),
         ),
       );
@@ -185,7 +189,9 @@ class _AuthScreenState extends State<AuthScreen> {
         MaterialPageRoute(
           builder: (_) => ChangeNotifierProvider(
             create: (_) => AdminProductProvider(),
-            child: const CustomerHomeScreen(),
+            child:
+                widget.homeBuilder?.call(UserRole.customer) ??
+                const CustomerHomeScreen(),
           ),
         ),
       );
