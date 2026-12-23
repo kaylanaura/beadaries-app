@@ -48,5 +48,144 @@ void main() {
       expect(find.text('Enter Studio'), findsOneWidget);
       expect(find.text('Continue as Guest'), findsNothing);
     });
+
+    testWidgets('shows error for invalid email', (tester) async {
+      await tester.pumpWidget(const MaterialApp(home: AuthScreen()));
+
+      await tester.enterText(
+        find.byType(TextFormField).at(0),
+        'invalid-email',
+      );
+      await tester.enterText(
+        find.byType(TextFormField).at(1),
+        'password123',
+      );
+
+      await tester.tap(find.text('Sign In'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Enter a valid email'), findsOneWidget);
+    });
+
+    testWidgets('shows error when registration password is too short', (
+      tester,
+    ) async {
+      await tester.pumpWidget(const MaterialApp(home: AuthScreen()));
+
+      await tester.tap(find.text('Register'));
+      await tester.pumpAndSettle();
+
+      await tester.enterText(find.byType(TextFormField).at(0), 'Ailin');
+      await tester.enterText(
+        find.byType(TextFormField).at(1),
+        'ailin@gmail.com',
+      );
+      await tester.enterText(find.byType(TextFormField).at(2), '123');
+      await tester.enterText(find.byType(TextFormField).at(3), '123');
+
+      await tester.tap(find.text('Create Account'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('At least 6 characters'), findsOneWidget);
+    });
+
+    testWidgets('shows error when registration passwords do not match', (
+      tester,
+    ) async {
+      await tester.pumpWidget(const MaterialApp(home: AuthScreen()));
+
+      await tester.tap(find.text('Register'));
+      await tester.pumpAndSettle();
+
+      await tester.enterText(find.byType(TextFormField).at(0), 'Ailin');
+      await tester.enterText(
+        find.byType(TextFormField).at(1),
+        'ailin@gmail.com',
+      );
+      await tester.enterText(
+        find.byType(TextFormField).at(2),
+        'password123',
+      );
+      await tester.enterText(
+        find.byType(TextFormField).at(3),
+        'different123',
+      );
+
+      await tester.tap(find.text('Create Account'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Passwords do not match'), findsOneWidget);
+    });
+
+    testWidgets('shows error when registration name is empty', (
+      tester,
+    ) async {
+      await tester.pumpWidget(const MaterialApp(home: AuthScreen()));
+
+      await tester.tap(find.text('Register'));
+      await tester.pumpAndSettle();
+
+      await tester.enterText(
+        find.byType(TextFormField).at(1),
+        'ailin@gmail.com',
+      );
+      await tester.enterText(
+        find.byType(TextFormField).at(2),
+        'password123',
+      );
+      await tester.enterText(
+        find.byType(TextFormField).at(3),
+        'password123',
+      );
+
+      await tester.tap(find.text('Create Account'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Please enter your name'), findsOneWidget);
+    });
+
+    testWidgets('shows error when registration email is empty', (
+      tester,
+    ) async {
+      await tester.pumpWidget(const MaterialApp(home: AuthScreen()));
+
+      await tester.tap(find.text('Register'));
+      await tester.pumpAndSettle();
+
+      await tester.enterText(find.byType(TextFormField).at(0), 'Ailin');
+      await tester.enterText(
+        find.byType(TextFormField).at(2),
+        'password123',
+      );
+      await tester.enterText(
+        find.byType(TextFormField).at(3),
+        'password123',
+      );
+
+      await tester.tap(find.text('Create Account'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Please enter your email'), findsOneWidget);
+    });
+
+    testWidgets('shows error when registration password is empty', (
+      tester,
+    ) async {
+      await tester.pumpWidget(const MaterialApp(home: AuthScreen()));
+
+      await tester.tap(find.text('Register'));
+      await tester.pumpAndSettle();
+
+      await tester.enterText(find.byType(TextFormField).at(0), 'Ailin');
+      await tester.enterText(
+        find.byType(TextFormField).at(1),
+        'ailin@gmail.com',
+      );
+
+      await tester.tap(find.text('Create Account'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Please enter your password'), findsOneWidget);
+    });
   });
 }
