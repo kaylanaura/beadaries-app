@@ -64,13 +64,7 @@ class GeminiAiRecommenderService implements AiRecommenderService {
     );
 
     // NFR-AI-04: only style choices are sent, never names, phones or emails.
-    final request = {
-      'occasion': prefs.occasion,
-      'style': prefs.style,
-      'colours': prefs.selectedColours.toList(),
-      'accessoryType': prefs.accessoryType,
-      'maxBudgetMYR': prefs.maxBudgetMYR,
-    };
+    final request = buildAiRequest(prefs);
     final catalogue = [
       for (final p in candidates)
         {
@@ -109,17 +103,22 @@ class GeminiAiRecommenderService implements AiRecommenderService {
         // Offline or Firebase unavailable: show no pieces, never demo data.
       }
     }
+    // A null catalogue means it could not be loaded at all.
+    final offline = _catalogue == null;
     final source = _catalogue ?? <BeadProduct>[];
     final picks = fallbackPicks(source, prefs);
     return AiRecommendation(
       designTitle: 'Handpicked for you',
       beadPalette: const [],
-      stylingNote:
-          'Our AI Stylist is taking a short breather — '
-          'here are handpicked pieces matching your style!',
+      stylingNote: offline
+          ? 'Can’t load our pieces right now. '
+                'Check your connection and tap Retry AI.'
+          : 'Our AI Stylist is taking a short breather — '
+                'here are handpicked pieces matching your style!',
       estimatedPriceMYR: 0,
       matchedProducts: picks,
       isFallback: true,
+      isOffline: offline,
     );
   }
 
@@ -171,6 +170,15 @@ class GeminiAiRecommenderService implements AiRecommenderService {
     );
   }
 }
+
+/// NFR-AI-04: the only customer data sent to Gemini.
+Map<String, Object> buildAiRequest(AiPreferences prefs) => {
+  'occasion': prefs.occasion,
+  'style': prefs.style,
+  'colours': prefs.selectedColours.toList(),
+  'accessoryType': prefs.accessoryType,
+  'maxBudgetMYR': prefs.maxBudgetMYR,
+};
 
 /// BR-05: Available pieces inside the budget and of the chosen type.
 List<BeadProduct> filterCatalogue(

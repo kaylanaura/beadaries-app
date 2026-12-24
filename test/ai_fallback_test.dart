@@ -30,6 +30,8 @@ void main() {
 
     expect(result.isFallback, isTrue);
     expect(result.matchedProducts, isEmpty);
+    expect(result.isOffline, isTrue);
+    expect(result.stylingNote, contains('Check your connection'));
   });
 
   test('fallback picks skip unavailable products', () {
