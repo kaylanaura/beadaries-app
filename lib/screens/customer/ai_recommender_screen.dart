@@ -195,7 +195,7 @@ class _AiRecommenderScreenState extends State<AiRecommenderScreen> {
                     borderRadius: BorderRadius.circular(20),
                   ),
                   child: const Text(
-                    '✦ GEMINI AI BEAD STYLIST',
+                    '✦ AI BEAD STYLIST',
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
                       fontSize: 10,
@@ -232,9 +232,8 @@ class _AiRecommenderScreenState extends State<AiRecommenderScreen> {
           ),
           const SizedBox(height: 6),
           const Text(
-            'Pick your occasion and outfit palette. Gemini curates a custom '
-            'bead formula and matches live in-stock Beadaries pieces within '
-            'your budget.',
+            'Pick your occasion and colours. We’ll suggest a bead design and '
+            'in-stock pieces within your budget.',
             style: TextStyle(fontSize: 12, color: AppColors.muted),
           ),
         ],
@@ -350,7 +349,7 @@ class _AiRecommenderScreenState extends State<AiRecommenderScreen> {
             const Padding(
               padding: EdgeInsets.only(bottom: 8),
               child: Text(
-                'Gemini is curating your design…',
+                'Creating your design…',
                 style: TextStyle(fontSize: 12, color: AppColors.purple),
               ),
             ),
@@ -530,20 +529,23 @@ class _AiRecommenderScreenState extends State<AiRecommenderScreen> {
             ),
           ],
           const Divider(height: 28),
-          Text(
-            result.isFallback
-                ? 'Handpicked pieces in stock'
-                : 'Matching pieces in stock',
-            style: const TextStyle(fontWeight: FontWeight.w600),
-          ),
-          const SizedBox(height: 8),
-          if (result.matchedProducts.isEmpty)
-            const Text(
-              'No in-stock pieces match this budget yet. Try raising your budget.',
-              style: TextStyle(fontSize: 13, color: AppColors.muted),
-            )
-          else
-            for (final product in result.matchedProducts) _productRow(product),
+          if (!result.isOffline) ...[
+            Text(
+              result.isFallback
+                  ? 'Handpicked pieces in stock'
+                  : 'Matching pieces in stock',
+              style: const TextStyle(fontWeight: FontWeight.w600),
+            ),
+            const SizedBox(height: 8),
+            if (result.matchedProducts.isEmpty)
+              const Text(
+                'No pieces in stock right now.',
+                style: TextStyle(fontSize: 13, color: AppColors.muted),
+              )
+            else
+              for (final product in result.matchedProducts)
+                _productRow(product),
+          ],
           const SizedBox(height: 12),
           const Text(
             'AI-generated styling suggestion — final availability subject to confirmation',

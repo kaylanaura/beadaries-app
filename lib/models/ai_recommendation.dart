@@ -106,6 +106,9 @@ class AiRecommendation {
   /// True when the AI was unavailable and we show curated pieces instead (FR-AI-03).
   final bool isFallback;
 
+  /// True when the catalogue could not be loaded, for example when offline.
+  final bool isOffline;
+
   /// Creates a recommendation.
   const AiRecommendation({
     required this.designTitle,
@@ -115,6 +118,7 @@ class AiRecommendation {
     required this.matchedProducts,
     this.beadColors = const [],
     this.isFallback = false,
+    this.isOffline = false,
   });
 
   /// Text that is copied into the reservation notes (FR-AI-04).
