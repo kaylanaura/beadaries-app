@@ -136,6 +136,10 @@ class GeminiAiRecommenderService implements AiRecommenderService {
         .collection('products')
         .where('status', isEqualTo: ProductStatus.available)
         .get();
+    // Offline reads can return an empty cache instead of an error.
+    if (snapshot.docs.isEmpty && snapshot.metadata.isFromCache) {
+      throw Exception('Catalogue unavailable offline');
+    }
     return snapshot.docs
         .map(Product.fromFirestore)
         .where((p) => !p.isArchived)
