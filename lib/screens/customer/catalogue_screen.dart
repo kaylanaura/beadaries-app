@@ -29,6 +29,9 @@ class _CatalogueScreenState extends State<CatalogueScreen> {
   String _searchQuery = '';
   bool _availableOnly = false;
 
+  // Keeps the visible search field in sync with the search query.
+  final TextEditingController _searchController = TextEditingController();
+
   final List<String> _priceRanges = [
     'Under RM20',
     'RM20 - RM29.99',
@@ -50,6 +53,8 @@ class _CatalogueScreenState extends State<CatalogueScreen> {
       _activeFilterCount > 0 || _searchQuery.trim().isNotEmpty;
 
   void _resetFilters() {
+    _searchController.clear();
+
     setState(() {
       _selectedCategory = 'All';
       _selectedMaterial = null;
@@ -145,6 +150,12 @@ class _CatalogueScreenState extends State<CatalogueScreen> {
   }
 
   @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     final productProvider = context.watch<AdminProductProvider>();
     final allProducts = productProvider.allProducts;
@@ -207,6 +218,7 @@ class _CatalogueScreenState extends State<CatalogueScreen> {
 
                     // Search
                     TextField(
+                      controller: _searchController,
                       onChanged: (value) {
                         setState(() {
                           _searchQuery = value;
